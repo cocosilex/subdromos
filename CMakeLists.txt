@@ -155,6 +155,7 @@ add_executable(${PROJECT_NAME}
     src/ui/theme.cpp
     src/ui/image_cache.cpp
     src/ui/blur.cpp
+    src/ui/animation.cpp
     src/ui/app_icon.cpp
     src/ui/fallback_fonts.cpp
     src/ui/components/sidebar.cpp

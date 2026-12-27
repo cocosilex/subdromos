@@ -17,22 +17,6 @@
 #include <optional>
 #include <string>
 
-namespace subdromos::ui {
-void Spring::update(float target, float speed, float seconds, float precision) {
-    // Exact solution of a critically damped spring.
-    const float offset = value - target;
-    const float change = (velocity + speed * offset) * seconds;
-    const float decay = std::exp(-speed * seconds);
-    value = target + (offset + change) * decay;
-    velocity = (velocity - speed * change) * decay;
-
-    if(std::abs(value - target) < precision && std::abs(velocity) < precision * speed) {
-        value = target;
-        velocity = 0.0f;
-    }
-}
-}
-
 namespace subdromos::ui::components {
 namespace {
 constexpr std::size_t no_line = static_cast<std::size_t>(-1); ///< No line is being sung.

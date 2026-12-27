@@ -12,7 +12,9 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_video.h>
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -86,6 +88,7 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
     ImGui_ImplOpenGL3_Init("#version 330 core");
 
     setup_imgui_theme(state);
+    sidebar_expansion_.value = state.sidebar_collapsed ? 0.0f : 1.0f; // Not animated at startup
 
     const app_icon::Pixels logo = app_icon::logo();
     state.logo = {create_texture(logo.get(), app_icon::logo_size, app_icon::logo_size), app_icon::logo_size,
@@ -117,15 +120,39 @@ void Window::prepare_frame() {
     ImGui::NewFrame();
 }
 
+void Window::animate_panels(const core::AppState &state) {
+    const float speed = 22.0f; // About a quarter of a second
+    const float precision = 0.002f; // Less than a pixel
+    const float seconds = std::min(ImGui::GetIO().DeltaTime, 0.05f); // A slow frame must not cause a jump
+
+    const bool open = state.side_panel != core::SidePanel::None;
+    sidebar_expansion_.update(state.sidebar_collapsed ? 0.0f : 1.0f, speed, seconds, precision);
+    side_opening_.update(open ? 1.0f : 0.0f, speed, seconds, precision);
+
+    if(open) {
+        side_shown_ = state.side_panel;
+    } else if(side_opening_.value <= 0.0f) {
+        side_shown_ = core::SidePanel::None;
+    }
+}
+
 void Window::render_ui(core::AppState &state) {
     if(state.current_view == core::View::Login) {
+        // The main interface appears without animation after logging in.
+        sidebar_expansion_ = {state.sidebar_collapsed ? 0.0f : 1.0f, 0.0f};
+        side_opening_ = {};
+        side_shown_ = core::SidePanel::None;
         views::render_login(state);
         return;
     }
 
+    animate_panels(state);
+
     ImGuiViewport *viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
+    // Prevents keyboard navigation from scrolling to the hidden part of a panel that is sliding.
+    ImGui::SetNextWindowContentSize(viewport->WorkSize);
 
     // clang-format off
     ImGuiWindowFlags root_flags = 
@@ -146,10 +173,14 @@ void Window::render_ui(core::AppState &state) {
         const float player_bar_height = 92.0f;
         const float content_height = -player_bar_height;
         const float side_width = 280.0f;
-        const bool side_open = state.side_panel != core::SidePanel::None;
-        const float content_width = side_open ? -side_width : 0.0f; // Leaves room for the side panel
+        // The side panel keeps its width and slides in from the edge, which avoids laying out its text again.
+        const float side_visible = std::round(side_width * side_opening_.value);
+        const float content_width = -side_visible; // Leaves room for the side panel, 0 fills the window
+        const float sidebar_width = std::round(
+            components::sidebar_collapsed_width +
+            (components::sidebar_expanded_width - components::sidebar_collapsed_width) * sidebar_expansion_.value);
 
-        components::render_sidebar(state, content_height);
+        components::render_sidebar(state, sidebar_width, content_height);
 
         ImGui::SameLine();
 
@@ -180,10 +211,12 @@ void Window::render_ui(core::AppState &state) {
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
-        // Read again, as logging out closes the panel.
-        if(state.side_panel != core::SidePanel::None) ImGui::SameLine();
-        if(state.side_panel == core::SidePanel::Queue) components::render_queue(state, side_width, content_height);
-        if(state.side_panel == core::SidePanel::Lyrics) components::render_lyrics(state, side_width, content_height);
+        // The page may have logged out.
+        if(side_visible > 0.0f && state.current_view != core::View::Login) {
+            ImGui::SameLine();
+            if(side_shown_ == core::SidePanel::Queue) components::render_queue(state, side_width, content_height);
+            if(side_shown_ == core::SidePanel::Lyrics) components::render_lyrics(state, side_width, content_height);
+        }
 
         components::render_player(state, player_bar_height);
     }

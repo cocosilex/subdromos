@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 
 #include "core/state.hpp"
+#include "ui/animation.hpp"
 #include "ui/fallback_fonts.hpp"
 
 namespace subdromos::ui {
@@ -49,6 +50,15 @@ private:
     SDL_Window *window_ = nullptr; ///< Owned window.
     SDL_GLContext gl_context_ = nullptr; ///< Owned OpenGL context.
     FallbackFonts fallback_fonts_; ///< Referenced by the ImGui context, which ~Window destroys first.
+    Spring sidebar_expansion_; ///< From 0 when the sidebar is collapsed to 1 when expanded.
+    Spring side_opening_; ///< From 0 when the side panel is hidden to 1 when fully visible.
+    core::SidePanel side_shown_ = core::SidePanel::None; ///< Panel being drawn, including while it slides out.
+
+    /**
+     * @brief Advances the animations of the sidebar and the side panel.
+     * @param state Application state.
+     */
+    void animate_panels(const core::AppState &state);
 
     /**
      * @brief Loads the fonts and applies the active palette.

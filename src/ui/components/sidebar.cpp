@@ -9,9 +9,21 @@
 #include "ui/components/widgets.hpp"
 #include "ui/icons.hpp"
 
+#include <algorithm>
+
 namespace subdromos::ui::components {
 namespace {
 constexpr float item_height = 40.0f; ///< Height of a navigation item.
+
+/**
+ * @brief Returns the opacity of the labels in the current window, which follows its width.
+ * @return From 0 when collapsed to 1 when expanded.
+ */
+float label_opacity() {
+    const float expansion =
+        (ImGui::GetWindowWidth() - sidebar_collapsed_width) / (sidebar_expanded_width - sidebar_collapsed_width);
+    return std::clamp(expansion * 2.0f - 1.0f, 0.0f, 1.0f); // Hidden before there is no room left
+}
 
 /**
  * @brief Draws a sidebar entry. The label becomes a tooltip while the sidebar is collapsed.
@@ -41,12 +53,11 @@ bool nav_item(core::AppState &state, const char *icon, const char *label, bool s
     const float center_y = pos.y + size.y * 0.5f;
     draw_icon(state, icon, ImVec2(pos.x + 22.0f, center_y), 18.0f,
               ImGui::GetColorU32(selected ? theme.accent : theme.text_normal));
-    if(state.sidebar_collapsed) {
-        item_tooltip(label);
-        return clicked;
-    }
-    draw->AddText(ImVec2(pos.x + 42.0f, center_y - ImGui::GetFontSize() * 0.5f),
-                  ImGui::GetColorU32(selected || hovered ? theme.text_important : theme.text_normal), label);
+    if(state.sidebar_collapsed) item_tooltip(label);
+
+    ImVec4 color = selected || hovered ? theme.text_important : theme.text_normal;
+    color.w *= label_opacity();
+    draw->AddText(ImVec2(pos.x + 42.0f, center_y - ImGui::GetFontSize() * 0.5f), ImGui::GetColorU32(color), label);
     return clicked;
 }
 
@@ -79,7 +90,7 @@ void render_logo(core::AppState &state) {
     const float tile = 32.0f;
     ImDrawList *draw = ImGui::GetWindowDrawList();
 
-    const bool collapsed = state.sidebar_collapsed; // The width only changes on the next frame
+    const bool collapsed = state.sidebar_collapsed;
     if(ImGui::InvisibleButton("##Logo", ImVec2(ImGui::GetContentRegionAvail().x, tile), ImGuiButtonFlags_EnableNav)) {
         state.sidebar_collapsed = !state.sidebar_collapsed;
         core::save_settings(state, core::default_settings_path());
@@ -88,22 +99,22 @@ void render_logo(core::AppState &state) {
     item_tooltip(collapsed ? "Expand sidebar" : "Collapse sidebar");
 
     draw->AddImage(state.logo.texture, ImVec2(pos.x + 6.0f, pos.y), ImVec2(pos.x + 6.0f + tile, pos.y + tile));
-    if(!collapsed) {
-        draw->AddText(ImGui::GetFont(), theme::text_large_size,
-                      ImVec2(pos.x + 6.0f + tile + 10.0f, pos.y + (tile - theme::text_large_size) * 0.5f),
-                      ImGui::GetColorU32(theme.text_important), "subdromos");
-    }
+    ImVec4 color = theme.text_important;
+    color.w *= label_opacity();
+    draw->AddText(ImGui::GetFont(), theme::text_large_size,
+                  ImVec2(pos.x + 6.0f + tile + 10.0f, pos.y + (tile - theme::text_large_size) * 0.5f),
+                  ImGui::GetColorU32(color), "subdromos");
     ImGui::Dummy(ImVec2(0.0f, 12.0f));
 }
 }
 
-void render_sidebar(core::AppState &state, float height) {
-    const float sidebar_width = state.sidebar_collapsed ? 68.0f : 220.0f;
+void render_sidebar(core::AppState &state, float width, float height) {
     const theme::Palette &theme = state.active_theme;
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.sidebar_bg);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 16.0f));
-    ImGui::BeginChild("##Sidebar", ImVec2(sidebar_width, height), ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::BeginChild("##Sidebar", ImVec2(width, height), ImGuiChildFlags_AlwaysUseWindowPadding,
+                      ImGuiWindowFlags_NoScrollbar);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 4.0f));
 
     const ImVec2 pos = ImGui::GetWindowPos();

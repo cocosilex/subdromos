@@ -7,12 +7,16 @@
 #include "core/state.hpp"
 
 namespace subdromos::ui::components {
+inline constexpr float sidebar_collapsed_width = 68.0f; ///< Width of the sidebar when it only displays icons.
+inline constexpr float sidebar_expanded_width = 220.0f; ///< Width of the sidebar with its labels.
+
 /**
-     * @brief Draws the navigation sidebar and theme toggle. Clicking the logo reduces it to icons.
+     * @brief Draws the navigation sidebar. The labels fade out as it gets narrower.
      * @param state Application state.
-     * @param height Child window height, negative values leave room below.
+     * @param width Width, from sidebar_collapsed_width to sidebar_expanded_width.
+     * @param height Height, in the format of ImGui::BeginChild().
      */
-void render_sidebar(core::AppState &state, float height);
+void render_sidebar(core::AppState &state, float width, float height);
 /**
      * @brief Draws the panel listing the play queue, where tracks can be played and the queue cleared.
      * @param state Application state.
