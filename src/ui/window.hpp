@@ -41,6 +41,8 @@ public:
     void render_ui(core::AppState &state);
     /** @brief Renders the frame and swaps the buffers. */
     void render_frame();
+    /** @brief Switches between borderless full screen and windowed mode. Main thread only. */
+    void toggle_fullscreen();
 
 private:
     core::AppState &state_; ///< Application state.

@@ -4,6 +4,7 @@
  */
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keycode.h>
 #include <curl/curl.h>
 #include <iostream>
 #include <backends/imgui_impl_sdl3.h>
@@ -50,6 +51,10 @@ int main() {
                 ImGui_ImplSDL3_ProcessEvent(&event);
                 if(event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                     running = false;
+                }
+
+                if(event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
+                    window.toggle_fullscreen();
                 }
             }
 

@@ -204,6 +204,13 @@ void Window::render_frame() {
     SDL_GL_SwapWindow(window_);
 }
 
+void Window::toggle_fullscreen() {
+    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    if(!SDL_SetWindowFullscreen(window_, !fullscreen)) {
+        std::cerr << "[WARN] Cannot change the full screen mode: " << SDL_GetError() << "\n";
+    }
+}
+
 void Window::setup_imgui_theme(core::AppState &state) {
     ImGuiIO &io = ImGui::GetIO();
 
