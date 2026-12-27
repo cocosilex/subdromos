@@ -54,15 +54,17 @@ void load_settings(AppState &state, const std::filesystem::path &path) {
     const auto collapsed = data.find("sidebar_collapsed");
     if(collapsed != data.end() && collapsed->is_boolean()) state.sidebar_collapsed = collapsed->get<bool>();
 
+    const auto shuffle = data.find("shuffle");
+    if(shuffle != data.end() && shuffle->is_boolean()) state.music_player.set_shuffle(shuffle->get<bool>());
+
     state.music_player.set_volume(read_volume(data, "volume", state.music_player.volume()));
     state.volume_before_mute = read_volume(data, "volume_before_mute", state.volume_before_mute);
 }
 
 bool save_settings(const AppState &state, const std::filesystem::path &path) {
     const nlohmann::json data = {
-        {"theme", state.dark_theme ? "dark" : "light"},
-        {"sidebar_collapsed", state.sidebar_collapsed},
-        {"volume", state.music_player.volume()},
+        {"theme", state.dark_theme ? "dark" : "light"},   {"sidebar_collapsed", state.sidebar_collapsed},
+        {"shuffle", state.music_player.shuffle()},        {"volume", state.music_player.volume()},
         {"volume_before_mute", state.volume_before_mute},
     };
 

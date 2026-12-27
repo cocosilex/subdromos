@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <random>
 #include <utility>
 
 namespace subdromos::audio {
@@ -58,7 +59,7 @@ void Player::enqueue(Track track) {
     queue.push_back(std::move(track));
 }
 
-void Player::set_queue(std::vector<Track> tracks, std::size_t start_index) {
+void Player::set_queue(std::vector<Track> tracks, std::optional<std::size_t> start_index) {
     {
         std::lock_guard lock(mut);
         queue = std::move(tracks);
@@ -66,10 +67,22 @@ void Player::set_queue(std::vector<Track> tracks, std::size_t start_index) {
             queue_index = 0;
             request_stop();
         } else {
-            request_track(std::min(start_index, queue.size() - 1));
+            std::size_t index = std::min(start_index.value_or(0), queue.size() - 1);
+            if(shuffle_enabled) {
+                if(start_index) std::swap(queue.front(), queue[index]);
+                shuffle_from(start_index ? 1 : 0);
+                index = 0;
+            }
+            request_track(index);
         }
     }
     wake.release();
+}
+
+void Player::set_shuffle(bool enabled) {
+    std::lock_guard lock(mut);
+    if(enabled && !shuffle_enabled) shuffle_from(queue_index + 1);
+    shuffle_enabled = enabled;
 }
 
 void Player::play_queued(std::size_t index) {
@@ -217,6 +230,12 @@ void Player::request_track(std::size_t index) {
     seek_requested.reset();
     stream.cancel(); // The current download is obsolete
     last_error.clear();
+}
+
+void Player::shuffle_from(std::size_t first) {
+    if(first >= queue.size()) return;
+    std::mt19937 generator(std::random_device{}());
+    std::shuffle(queue.begin() + static_cast<std::ptrdiff_t>(first), queue.end(), generator);
 }
 
 void Player::request_stop() {

@@ -131,6 +131,28 @@ void render_timeline(core::AppState &state, ImVec2 pos, float width) {
 }
 
 /**
+ * @brief Draws an icon button that is highlighted while the option it controls is on.
+ * @param state Application state.
+ * @param id ImGui identifier.
+ * @param icon Icon glyph.
+ * @param pos Top left corner on screen.
+ * @param size Side length.
+ * @param enabled Whether the option is on.
+ * @return true when clicked.
+ */
+bool toggle_button(const core::AppState &state, const char *id, const char *icon, ImVec2 pos, float size,
+                   bool enabled) {
+    if(enabled) {
+        const ImVec4 &accent = state.active_theme.accent;
+        ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size, pos.y + size),
+                                                  ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, 0.16f)),
+                                                  8.0f);
+    }
+    ImGui::SetCursorScreenPos(pos);
+    return icon_button(state, id, icon, size, 18.0f);
+}
+
+/**
  * @brief Draws the button showing or hiding the queue panel, left of the volume controls.
  * @param state Application state.
  * @param bar Top left corner of the bar.
@@ -142,15 +164,7 @@ void render_queue_button(core::AppState &state, ImVec2 bar, float bar_width, flo
     const ImVec2 pos(bar.x + bar_width - padding - slider_width - 12.0f - button * 2.0f,
                      bar.y + (height - button) * 0.5f);
 
-    // Highlighted while the panel is open.
-    if(state.queue_open) {
-        const ImVec4 &accent = state.active_theme.accent;
-        ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + button, pos.y + button),
-                                                  ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, 0.16f)),
-                                                  8.0f);
-    }
-    ImGui::SetCursorScreenPos(pos);
-    if(icon_button(state, "##ToggleQueue", icons::ListVideo, button, 18.0f)) {
+    if(toggle_button(state, "##ToggleQueue", icons::ListVideo, pos, button, state.queue_open)) {
         state.queue_open = !state.queue_open;
     }
     item_tooltip("Queue");
@@ -213,6 +227,14 @@ void render_player(core::AppState &state, float height) {
     const float controls_y = bar.y + 12.0f;
     const float center_x = bar.x + width * 0.5f;
     const float skip_y = controls_y + (play_size - skip_size) * 0.5f;
+
+    const bool shuffle = state.music_player.shuffle();
+    const ImVec2 shuffle_pos(center_x - play_size * 0.5f - (gap + skip_size) * 2.0f, skip_y);
+    if(toggle_button(state, "##ToggleShuffle", icons::Shuffle, shuffle_pos, skip_size, shuffle)) {
+        state.music_player.set_shuffle(!shuffle);
+        core::save_settings(state, core::default_settings_path());
+    }
+    item_tooltip(shuffle ? "Turn shuffle off" : "Turn shuffle on");
 
     ImGui::BeginDisabled(!track);
     ImGui::SetCursorScreenPos(ImVec2(center_x - play_size * 0.5f - gap - skip_size, skip_y));

@@ -9,10 +9,14 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <functional>
+#include <iterator>
+#include <memory>
 #include <mutex>
 #include <optional>
+#include <random>
 #include <utility>
 
 namespace subdromos::core {
@@ -396,7 +400,7 @@ void play_collection(AppState &state, const CollectionRef &ref) {
         } else if(songs.empty()) {
             app.library.play_error = "There are no songs in it";
         } else {
-            play_songs(app, songs, 0);
+            play_songs(app, songs);
         }
     });
 }
@@ -476,7 +480,7 @@ void open_collection(AppState &state, const Collection &collection) {
         });
 }
 
-void play_songs(AppState &state, const std::vector<Song> &songs, std::size_t start_index) {
+void play_songs(AppState &state, const std::vector<Song> &songs, std::optional<std::size_t> start_index) {
     if(songs.empty()) return;
 
     // Cancels any play_collection call still waiting for its response.
@@ -487,5 +491,47 @@ void play_songs(AppState &state, const std::vector<Song> &songs, std::size_t sta
     tracks.reserve(songs.size());
     for(const Song &song : songs) tracks.push_back(song.track);
     state.music_player.set_queue(std::move(tracks), start_index);
+}
+
+void shuffle_songs(AppState &state, std::vector<Song> songs) {
+    std::mt19937 generator(std::random_device{}());
+    std::shuffle(songs.begin(), songs.end(), generator);
+    play_songs(state, songs);
+}
+
+void shuffle_opened_artist(AppState &state) {
+    const OpenedArtist &artist = state.library.opened_artist;
+    if(artist.albums.empty()) return;
+
+    /** @brief Songs received so far. Only accessed by the callbacks, which all run on the main thread. */
+    struct Pending {
+        std::vector<Song> songs; ///< Songs of the albums received.
+        std::size_t remaining; ///< Number of albums still loading.
+        std::string error; ///< Error of the last album that failed.
+    };
+    const auto pending = std::make_shared<Pending>(Pending{{}, artist.albums.size(), {}});
+
+    const CollectionRef ref = artist.info.ref;
+    state.library.starting = ref;
+    state.library.play_error.clear();
+
+    // The API has no endpoint returning all songs of an artist.
+    for(const Collection &album : artist.albums) {
+        fetch_songs(state, album.ref,
+                    [ref, pending](AppState &app, std::vector<Song> songs, std::size_t, const std::string &error) {
+                        if(!error.empty()) pending->error = error;
+                        std::move(songs.begin(), songs.end(), std::back_inserter(pending->songs));
+                        // Another collection may have been started in the meantime.
+                        if(--pending->remaining > 0 || app.library.starting != ref) return;
+
+                        app.library.starting.reset();
+                        if(!pending->songs.empty()) {
+                            shuffle_songs(app, std::move(pending->songs));
+                        } else {
+                            app.library.play_error =
+                                pending->error.empty() ? "There are no songs in it" : pending->error;
+                        }
+                    });
+    }
 }
 }

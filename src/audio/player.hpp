@@ -77,10 +77,26 @@ public:
     void enqueue(Track track);
     /**
      * @brief Replaces the queue and starts playing. An empty queue stops playback.
+     *
+     * In shuffle mode, the queue is shuffled and the chosen track is moved to its start.
      * @param tracks New queue.
-     * @param start_index Position of the first track to play, clamped to the queue.
+     * @param start_index Position of the first track to play, clamped to the queue. If not set, playback starts
+     * with the first track, or a random one in shuffle mode.
      */
-    void set_queue(std::vector<Track> tracks, std::size_t start_index = 0);
+    void set_queue(std::vector<Track> tracks, std::optional<std::size_t> start_index = std::nullopt);
+    /**
+     * @brief Turns shuffle mode on or off, without interrupting playback.
+     *
+     * Turning it on shuffles the tracks after the current one, so that those already played do not return.
+     * Turning it off keeps the order of the queue.
+     * @param enabled Whether to shuffle.
+     */
+    void set_shuffle(bool enabled);
+    /**
+     * @brief Tells whether shuffle mode is on.
+     * @return true if it is.
+     */
+    bool shuffle() const { return shuffle_enabled; }
     /**
      * @brief Plays a track that is already in the queue, which is otherwise unchanged.
      * @param index Position in the queue. Does nothing if out of range.
@@ -170,6 +186,7 @@ private:
     mutable std::mutex mut; ///< Guards the requested state below.
     std::vector<Track> queue; ///< Play queue.
     std::size_t queue_index{0}; ///< Position of the current track in queue.
+    std::atomic<bool> shuffle_enabled{false}; ///< Shuffle mode, only written while holding mut.
     State wanted_state{State::Stopped}; ///< Requested state, never State::Loading.
     bool load_requested{false}; ///< The current track must be (re)loaded.
     std::optional<float> seek_requested; ///< Requested position in seconds.
@@ -212,6 +229,11 @@ private:
      * @param index Position in the queue.
      */
     void request_track(std::size_t index);
+    /**
+     * @brief Shuffles the end of the queue. mut must be held.
+     * @param first Index of the first track to shuffle.
+     */
+    void shuffle_from(std::size_t first);
     /** @brief Requests that playback stop. mut must be held. */
     void request_stop();
     /** @brief Requests the next track, or stops at the end of the queue. mut must be held. */

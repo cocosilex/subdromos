@@ -13,6 +13,7 @@
 namespace subdromos::ui::icons {
 inline constexpr const char *SkipBack = "\uE15F"; ///< Previous track.
 inline constexpr const char *SkipForward = "\uE160"; ///< Next track.
+inline constexpr const char *Shuffle = "\uE15E"; ///< Shuffle.
 inline constexpr const char *VolumeLow = "\uE1AA"; ///< Low volume.
 inline constexpr const char *VolumeHigh = "\uE1AB"; ///< High volume.
 inline constexpr const char *VolumeMuted = "\uE1AC"; ///< Muted.

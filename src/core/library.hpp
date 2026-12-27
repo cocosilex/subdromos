@@ -155,7 +155,23 @@ void open_collection(AppState &state, const Collection &collection);
  * @brief Replaces the queue with songs that are already loaded and starts playing.
  * @param state Application state.
  * @param songs New queue. Nothing happens if it is empty.
- * @param start_index Position of the first song to play.
+ * @param start_index Position of the song to play first. If not set, it is the first one, or a random one in
+ * shuffle mode.
  */
-void play_songs(AppState &state, const std::vector<Song> &songs, std::size_t start_index);
+void play_songs(AppState &state, const std::vector<Song> &songs, std::optional<std::size_t> start_index = std::nullopt);
+
+/**
+ * @brief Replaces the queue with songs in random order and starts playing.
+ * @param state Application state.
+ * @param songs Songs to shuffle. Nothing happens if it is empty.
+ */
+void shuffle_songs(AppState &state, std::vector<Song> songs);
+
+/**
+ * @brief Fetches the songs of all albums of the opened artist, then plays them in random order. Albums that
+ * cannot be loaded are skipped. Library::starting refers to the artist in the meantime, and a later call to
+ * this function or play_collection() takes precedence. Main thread only.
+ * @param state Application state.
+ */
+void shuffle_opened_artist(AppState &state);
 }
