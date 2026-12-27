@@ -134,10 +134,7 @@ void render_sidebar(core::AppState &state, float width, float height) {
     ImGui::SetCursorPosY(size.y - 16.0f - item_height * 2.0f - 4.0f);
     if(nav_item(state, state.dark_theme ? icons::Sun : icons::Moon, state.dark_theme ? "Light theme" : "Dark theme",
                 false)) {
-        state.dark_theme = !state.dark_theme;
-        state.active_theme = state.dark_theme ? theme::DarkTheme : theme::LightTheme;
-        theme::apply(state.active_theme);
-        core::save_settings(state, core::default_settings_path());
+        select_theme(state, !state.dark_theme);
     }
     nav_view(state, icons::Settings, "Settings", core::View::Settings);
 

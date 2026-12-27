@@ -41,6 +41,17 @@ public:
      */
     std::string build_url(const std::string &endpoint, const QueryParams &params = {}) const;
 
+    /**
+     * @brief Returns the base URL of the server.
+     * @return The URL, empty without a session.
+     */
+    const std::string &server() const { return server_url; }
+    /**
+     * @brief Returns the user name.
+     * @return The name, empty without a session.
+     */
+    const std::string &user_name() const { return user; }
+
 private:
     std::string server_url; ///< Base URL, used as is.
     std::string user; ///< User name.

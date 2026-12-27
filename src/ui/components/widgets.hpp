@@ -112,6 +112,13 @@ void draw_text_ellipsis(ImVec2 pos, float max_width, float size, ImU32 color, co
 bool icon_button(const core::AppState &state, const char *id, const char *icon, float size, float icon_size);
 
 /**
+     * @brief Selects the dark or light theme, applies it and saves the settings.
+     * @param state Application state.
+     * @param dark Theme to use.
+     */
+void select_theme(core::AppState &state, bool dark);
+
+/**
      * @brief Shows a tooltip while the last item is hovered.
      * @param text Null-terminated string.
      */

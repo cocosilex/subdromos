@@ -12,26 +12,27 @@
 namespace subdromos::ui {
 /** @brief A shortcut listed on the settings page. */
 struct ShortcutHelp {
-    const char *keys; ///< Keys to press.
+    const char *group; ///< Heading. Shortcuts of the same group are consecutive.
+    const char *keys; ///< Keys to press, where keys, "+" and "/" are separated by spaces.
     const char *action; ///< Effect.
 };
 
 /** @brief Listed shortcuts, including those handled by ImGui. */
 inline constexpr ShortcutHelp shortcut_help[] = {
-    {"Arrows", "Move inside a panel"},
-    {"Tab / Shift + Tab", "Next or previous panel"},
-    {"Enter", "Open or press the selected item"},
-    {"Escape", "Hide the selection"},
-    {"Backspace", "Return to the previous page"},
-    {"Space", "Play or pause"},
-    {"Ctrl + Left / Right", "Previous or next track"},
-    {"Shift + Left / Right", "Seek 5 seconds back or forward"},
-    {"Ctrl + Up / Down", "Change the volume"},
-    {"M", "Mute or unmute"},
-    {"S", "Turn shuffle on or off"},
-    {"Q", "Show or hide the queue"},
-    {"L", "Show or hide the lyrics"},
-    {"F11", "Full screen"},
+    {"Navigation", "Arrows", "Move inside a panel"},
+    {"Navigation", "Tab / Shift + Tab", "Next or previous panel"},
+    {"Navigation", "Enter", "Open or press the selected item"},
+    {"Navigation", "Escape", "Hide the selection"},
+    {"Navigation", "Backspace", "Return to the previous page"},
+    {"Playback", "Space", "Play or pause"},
+    {"Playback", "Ctrl + Left / Right", "Previous or next track"},
+    {"Playback", "Shift + Left / Right", "Seek 5 seconds back or forward"},
+    {"Playback", "Ctrl + Up / Down", "Change the volume"},
+    {"Playback", "M", "Mute or unmute"},
+    {"Playback", "S", "Turn shuffle on or off"},
+    {"Display", "Q", "Show or hide the queue"},
+    {"Display", "L", "Show or hide the lyrics"},
+    {"Display", "F11", "Full screen"},
 };
 
 /**

@@ -27,5 +27,8 @@ inline constexpr const char *Settings = "\uE154"; ///< Settings page.
 inline constexpr const char *Sun = "\uE178"; ///< Light theme.
 inline constexpr const char *Moon = "\uE11E"; ///< Dark theme.
 inline constexpr const char *Loader = "\uE10A"; ///< Loading spinner.
+inline constexpr const char *Palette = "\uE1DD"; ///< Appearance settings.
+inline constexpr const char *Keyboard = "\uE284"; ///< Keyboard shortcuts.
+inline constexpr const char *Info = "\uE0F9"; ///< About the application.
 inline constexpr const char *Alert = "\uE077"; ///< Error.
 }

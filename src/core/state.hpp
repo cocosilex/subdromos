@@ -9,6 +9,7 @@
 #include "core/library.hpp"
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
+#include "ui/animation.hpp"
 #include "ui/image_cache.hpp"
 #include "ui/lyrics_view.hpp"
 #include "ui/navigation.hpp"
@@ -34,6 +35,14 @@ enum class View {
     Playlists, ///< Grid of playlists.
     Playlist, ///< Page of library.opened_playlist.
     Settings ///< Settings page.
+};
+
+/** @brief Section of the settings page, in the order of the tabs. */
+enum class SettingsSection {
+    Appearance, ///< Theme and layout.
+    Account, ///< Server, user and log out.
+    Shortcuts, ///< Keyboard shortcuts.
+    About ///< Project links and credits.
 };
 
 /** @brief Panel displayed on the right of the page. */
@@ -62,6 +71,8 @@ struct AppState {
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
     ui::LyricsView lyrics_view; ///< Animations of the lyrics panel.
+    SettingsSection settings_section = SettingsSection::Appearance; ///< Section shown by View::Settings.
+    ui::Spring settings_tab; ///< Position of the highlight on the settings page, as a section index.
     ui::Image logo; ///< Application icon texture, owned by ui::Window.
 
     // State of the player bar controls.

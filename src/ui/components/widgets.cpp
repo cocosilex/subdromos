@@ -3,6 +3,7 @@
  * @brief Implementation of the shared drawing functions.
  */
 
+#include "core/settings.hpp"
 #include "ui/components/widgets.hpp"
 #include "ui/icons.hpp"
 
@@ -143,6 +144,14 @@ bool icon_button(const core::AppState &state, const char *id, const char *icon, 
     draw_icon(state, icon, ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f),
               ImGui::IsItemActive() ? icon_size - 1.0f : icon_size, ImGui::GetColorU32(color));
     return clicked;
+}
+
+void select_theme(core::AppState &state, bool dark) {
+    if(state.dark_theme == dark) return;
+    state.dark_theme = dark;
+    state.active_theme = dark ? theme::DarkTheme : theme::LightTheme;
+    theme::apply(state.active_theme);
+    core::save_settings(state, core::default_settings_path());
 }
 
 void item_tooltip(const char *text) {
