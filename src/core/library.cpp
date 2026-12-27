@@ -24,6 +24,8 @@ namespace {
 constexpr std::size_t albums_per_page = 500; ///< Maximum allowed by the API.
 constexpr std::size_t songs_per_page = 1000; ///< Page size for songs.
 constexpr auto refresh_interval = std::chrono::minutes(5); ///< Delay between two refreshes of a list.
+/** @brief Maximum age of a list if the server does not tell when it was last scanned, as changes may be missed. */
+constexpr auto max_uncertain_age = std::chrono::hours(1);
 
 /**
  * @brief Reads a string without throwing.
@@ -290,11 +292,152 @@ void finish_refresh(RemoteList<T> &list) {
     list.received = {};
     list.received_ids = {};
     list.offset = 0;
+    list.version_checked = false;
     list.next_refresh = std::chrono::steady_clock::now() + refresh_interval;
 }
 
+/** @brief State of the server's library. */
+struct ScanStatus {
+    bool scanning = false; ///< A scan is in progress, the library may be changing.
+    bool dated = false; ///< The version contains the date of the last scan, so that no change is missed.
+    std::string version; ///< Changes with the library, empty if the server does not provide it.
+};
+
 /**
- * @brief Requests a page, or the entire list. The items are replaced after the last page.
+ * @brief Parses the response of getScanStatus.
+ * @param response Content of the response.
+ * @return The status, with an empty version if the response is not usable.
+ */
+ScanStatus parse_scan_status(const nlohmann::json &response) {
+    ScanStatus status;
+    if(!response.is_object()) return status;
+    const auto item = response.find("scanStatus");
+    if(item == response.end() || !item->is_object()) return status;
+
+    const auto scanning = item->find("scanning");
+    status.scanning = scanning != item->end() && scanning->is_boolean() && scanning->get<bool>();
+
+    // The date is not part of the original API, but common servers provide it.
+    const std::string date = text(*item, "lastScan");
+    const auto count = item->find("count");
+    status.dated = !date.empty();
+    if(count != item->end() && count->is_number_integer()) status.version = std::to_string(count->get<long long>());
+    if(status.dated) status.version += "@" + date;
+    return status;
+}
+
+/**
+ * @brief Requests the state of the server's library on a worker thread.
+ * @param state Application state.
+ * @param done Called on the main thread. The version is empty if the request failed. Not called if the library was
+ * reset in the meantime.
+ */
+void fetch_scan_status(AppState &state, std::function<void(AppState &, const ScanStatus &)> done) {
+    state.threadpool.enqueue([&state, url = build_url(state, "getScanStatus.view", {}), done = std::move(done),
+                              generation = state.library.generation](net::SubsonicClient &client) {
+        std::string error;
+        ScanStatus status;
+        if(const std::optional<nlohmann::json> response = client.request(url, error)) {
+            status = parse_scan_status(*response);
+        }
+        push_event(state, [generation, done, status](AppState &app) {
+            if(app.library.generation == generation) done(app, status);
+        });
+    });
+}
+
+/**
+ * @brief Avoids downloading a list again if the server's library has not changed. Must be called before each
+ * request of a list for which needs_request() is true.
+ *
+ * The first load is not delayed. Before a refresh, the state of the library is requested, and the refresh is
+ * postponed if it is unchanged or if a scan is in progress. If the state is unknown, the refresh takes place.
+ * @tparam T Item type.
+ * @param state Application state.
+ * @param member List of the library.
+ * @return true if the list can be requested now.
+ */
+template<typename T>
+bool check_version(AppState &state, RemoteList<T> Library::*member) {
+    RemoteList<T> &list = state.library.*member;
+    if(list.version_checked) return true;
+    list.version_checked = true;
+    list.next_version.clear();
+
+    if(!list.complete) {
+        fetch_scan_status(state, [member](AppState &app, const ScanStatus &status) {
+            // A list received during a scan may be outdated, so it must be refreshed.
+            if(!status.scanning) (app.library.*member).next_version = status.version;
+        });
+        return true;
+    }
+
+    list.loading = true;
+    fetch_scan_status(state, [member](AppState &app, const ScanStatus &status) {
+        RemoteList<T> &checked = app.library.*member;
+        checked.loading = false;
+
+        const bool same = !status.version.empty() && status.version == checked.version;
+        const bool recent = std::chrono::steady_clock::now() - checked.loaded_at < max_uncertain_age;
+        if(status.scanning || (same && (status.dated || recent))) {
+            finish_refresh(checked);
+        } else {
+            checked.next_version = status.version;
+        }
+    });
+    return false;
+}
+
+/**
+ * @brief Sorts a completely received list, then publishes it. The comparison is slow for large libraries, so it
+ * runs on a worker thread, which only receives the names. The list is marked as loading in the meantime.
+ * @tparam T Item type.
+ * @param state Application state.
+ * @param member List of the library.
+ */
+template<typename T>
+void sort_and_publish(AppState &state, RemoteList<T> Library::*member) {
+    /** @brief Name of an item and its position in the unsorted list. */
+    struct Entry {
+        std::string name; ///< Sort name.
+        std::size_t index = 0; ///< Position before sorting.
+    };
+
+    RemoteList<T> &list = state.library.*member;
+    list.loading = true;
+    const std::vector<T> &unsorted = list.complete ? list.received : list.items;
+    std::vector<Entry> entries;
+    entries.reserve(unsorted.size());
+    for(const T &item : unsorted) entries.push_back({name_of(item), entries.size()});
+
+    state.threadpool.enqueue([&state, member, entries = std::move(entries),
+                              generation = state.library.generation](net::SubsonicClient &) mutable {
+        sort_by_name(entries, [](const Entry &entry) -> const std::string & { return entry.name; });
+        std::vector<std::size_t> order;
+        order.reserve(entries.size());
+        for(const Entry &entry : entries) order.push_back(entry.index);
+
+        push_event(state, [member, generation, order = std::move(order)](AppState &app) {
+            if(app.library.generation != generation) return;
+            RemoteList<T> &sorted_list = app.library.*member;
+            std::vector<T> &source = sorted_list.complete ? sorted_list.received : sorted_list.items;
+            std::vector<T> sorted;
+            sorted.reserve(order.size());
+            for(const std::size_t index : order) sorted.push_back(std::move(source[index]));
+
+            sorted_list.items = std::move(sorted);
+            sorted_list.complete = true;
+            sorted_list.version = sorted_list.next_version;
+            sorted_list.loaded_at = std::chrono::steady_clock::now();
+            sorted_list.loading = false;
+            finish_refresh(sorted_list);
+        });
+    });
+}
+
+/**
+ * @brief Requests a page, or the entire list. The first load shows each page, a refresh replaces the items after
+ * the last one.
  * @tparam T Item type.
  * @param state Application state.
  * @param member List of the library to fill.
@@ -327,10 +470,11 @@ void fetch_page(AppState &state, RemoteList<T> Library::*member, bool paged, con
             }
 
             // Items may be received twice if the library changes on the server between two pages.
+            std::vector<T> &target = list.complete ? list.received : list.items;
             bool any_new = false;
             for(T &item : page) {
                 if(!list.received_ids.insert(id_of(item)).second) continue;
-                list.received.push_back(std::move(item));
+                target.push_back(std::move(item));
                 any_new = true;
             }
             list.offset += received;
@@ -339,10 +483,7 @@ void fetch_page(AppState &state, RemoteList<T> Library::*member, bool paged, con
             // without new items does: it is either empty or sent by a server that ignores the offset.
             if(paged && any_new) return;
 
-            sort_alphabetically(list.received);
-            list.items = std::move(list.received);
-            list.complete = true;
-            finish_refresh(list);
+            sort_and_publish(app, member);
         },
         group);
 }
@@ -369,7 +510,7 @@ void Library::reset() {
 
 void update_albums(AppState &state) {
     const RemoteList<Collection> &albums = state.library.albums;
-    if(!needs_request(albums)) return;
+    if(!needs_request(albums) || !check_version(state, &Library::albums)) return;
 
     fetch_page(state, &Library::albums, true,
                build_url(state, "getAlbumList2.view",
@@ -383,7 +524,7 @@ void update_albums(AppState &state) {
 
 void update_songs(AppState &state) {
     const RemoteList<Song> &songs = state.library.songs;
-    if(!needs_request(songs)) return;
+    if(!needs_request(songs) || !check_version(state, &Library::songs)) return;
 
     // The API has no endpoint to list songs, but OpenSubsonic requires an empty query to return them all.
     fetch_page(state, &Library::songs, true,
@@ -399,7 +540,7 @@ void update_songs(AppState &state) {
 }
 
 void update_artists(AppState &state) {
-    if(!needs_request(state.library.artists)) return;
+    if(!needs_request(state.library.artists) || !check_version(state, &Library::artists)) return;
 
     // The server groups artists by first letter.
     fetch_page(state, &Library::artists, false, build_url(state, "getArtists.view", {}), "artists", "artist",

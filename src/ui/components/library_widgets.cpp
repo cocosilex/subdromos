@@ -387,6 +387,13 @@ void page_title(const core::AppState &state, const char *title) {
     ImGui::PopFont();
 }
 
+void loading_progress(const core::AppState &state, std::size_t count) {
+    if(count == 0) return;
+    ImGui::SameLine(0.0f, 14.0f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (theme::text_title_size - theme::text_normal_size) * 0.7f);
+    ImGui::TextColored(state.active_theme.text_muted, "Loading... %zu", count);
+}
+
 void play_error(const core::AppState &state) {
     if(state.library.play_error.empty()) return;
     ImGui::PushStyleColor(ImGuiCol_Text, state.active_theme.error);

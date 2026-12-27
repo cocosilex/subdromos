@@ -21,6 +21,14 @@ namespace subdromos::ui::components {
 void page_title(const core::AppState &state, const char *title);
 
 /**
+     * @brief Draws the number of items received so far, next to the title drawn just before. Draws nothing if there
+     * are none yet, as list_status() then shows a loading indicator.
+     * @param state Application state.
+     * @param count Number of items received.
+     */
+void loading_progress(const core::AppState &state, std::size_t count);
+
+/**
      * @brief Displays the error of the last core::play_collection() call, if any.
      * @param state Application state.
      */

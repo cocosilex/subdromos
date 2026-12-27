@@ -72,20 +72,27 @@ struct OpenedArtist {
 };
 
 /**
- * @brief List refreshed in the background. Items are only replaced once the new version is complete.
+ * @brief List refreshed in the background. The first load shows the items as they arrive, in the order of the
+ * server. A refresh only replaces them once the new version is complete.
  * @tparam T Item type.
  */
 template<typename T>
 struct RemoteList {
-    std::vector<T> items; ///< Sorted alphabetically.
-    bool complete = false; ///< False until items is available for the first time.
+    std::vector<T> items; ///< Sorted alphabetically once complete.
+    bool complete = false; ///< False until all items were received for the first time.
     std::string error; ///< Set if the first load failed. Clearing it resumes the load.
     std::chrono::steady_clock::time_point next_refresh =
         std::chrono::steady_clock::time_point::min(); ///< When the next refresh is due.
 
+    // Detection of changes, unused by playlists
+    std::string version; ///< State of the server's library when the items were requested, empty if unknown.
+    std::string next_version; ///< Same as version, for the load in progress.
+    bool version_checked = false; ///< The state was requested for the load in progress.
+    std::chrono::steady_clock::time_point loaded_at; ///< When the items were last replaced.
+
     // Request in progress
-    bool loading = false; ///< A request is in progress.
-    std::vector<T> received; ///< Pages received so far, unsorted.
+    bool loading = false; ///< A request is in progress, or the items are being sorted.
+    std::vector<T> received; ///< Pages of a refresh received so far, unsorted. Unused by the first load.
     std::unordered_set<std::string> received_ids; ///< Identifiers of the received items.
     std::size_t offset = 0; ///< Start of the next page, counting invalid entries.
 };
