@@ -1,7 +1,8 @@
 <div align="center">
 
 <img src="./assets/icons/subdromos-icon.svg" alt="" width="80" height="80">
-<i>(logo made by @ilwan07)</i>
+<br>
+<i>(logo by @ilwan07)</i>
 
 <h1>subdromos</h1>
 
