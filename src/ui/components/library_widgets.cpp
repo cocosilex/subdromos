@@ -190,11 +190,11 @@ void render_header(core::AppState &state, const core::Collection &info, const st
 
 /** @brief Appearance of a song row. */
 struct RowStyle {
-    int number = 0; ///< Hidden if 0.
+    int number = 0; ///< Hidden if 0, replaced by the playing bars for the current song.
     bool numbered = false; ///< Reserves space for the number, even if unknown.
-    bool cover = false; ///< Also displays the album name if space permits.
+    bool cover = false; ///< Also displays the album name if space permits. Holds the playing bars if not numbered.
     bool artist = true; ///< Displays the artist.
-    bool current = false; ///< The song is loaded in the player.
+    bool current = false; ///< The song is loaded in the player, which displays the playing bars unless stopped.
 };
 
 /**
@@ -225,11 +225,16 @@ bool song_row(core::AppState &state, const core::Song &song, const RowStyle &sty
     const float small_y = center_y - theme::text_small_size * 0.5f;
     const ImU32 muted = ImGui::GetColorU32(theme.text_muted);
     const ImU32 accent = ImGui::GetColorU32(theme.accent);
+    const audio::State playback = state.music_player.state();
+    const bool show_bars = style.current && playback != audio::State::Stopped;
+    const bool animate_bars = playback == audio::State::Playing;
     float x = pos.x + row_padding;
 
     if(style.numbered) {
         if(hovered) {
             draw_play_symbol(ImVec2(x + 6.0f, center_y), accent);
+        } else if(show_bars) {
+            draw_playing_bars(ImVec2(x + 6.5f, center_y), accent, animate_bars);
         } else if(style.number > 0) {
             draw_text_ellipsis(ImVec2(x, small_y), number_width, theme::text_small_size, style.current ? accent : muted,
                                std::to_string(style.number).c_str());
@@ -240,10 +245,15 @@ bool song_row(core::AppState &state, const core::Song &song, const RowStyle &sty
     if(style.cover) {
         const ImVec2 cover_pos(x, center_y - row_cover * 0.5f);
         draw_cover(state, track.cover_art, icons::Music, cover_pos, row_cover, 6.0f);
-        if(hovered && !style.numbered) {
+        if(!style.numbered && (hovered || show_bars)) {
             draw->AddRectFilled(cover_pos, ImVec2(x + row_cover, cover_pos.y + row_cover), IM_COL32(0, 0, 0, 150),
                                 6.0f);
-            draw_play_symbol(ImVec2(x + row_cover * 0.5f, center_y), IM_COL32_WHITE);
+            const ImVec2 center(x + row_cover * 0.5f, center_y);
+            if(hovered) {
+                draw_play_symbol(center, IM_COL32_WHITE);
+            } else {
+                draw_playing_bars(center, IM_COL32_WHITE, animate_bars);
+            }
         }
         x += row_cover + 12.0f;
     }

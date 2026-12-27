@@ -40,6 +40,14 @@ void draw_icon(const core::AppState &state, const char *icon, ImVec2 center, flo
 void draw_play_symbol(ImVec2 center, ImU32 color);
 
 /**
+     * @brief Draws equalizer bars marking the current track.
+     * @param center Center on screen.
+     * @param color Color.
+     * @param animated Moves the bars, otherwise they rest at a low height.
+     */
+void draw_playing_bars(ImVec2 center, ImU32 color, bool animated);
+
+/**
      * @brief Draws square cover art, or an icon if no image is available.
      *
      * Must be called on every frame while visible.

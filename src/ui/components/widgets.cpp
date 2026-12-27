@@ -36,6 +36,27 @@ void draw_play_symbol(ImVec2 center, ImU32 color) {
                                                   ImVec2(center.x - 4.5f, center.y + 7.5f), color);
 }
 
+void draw_playing_bars(ImVec2 center, ImU32 color, bool animated) {
+    constexpr int count = 3;
+    constexpr float bar_width = 3.0f, gap = 2.0f, max_height = 14.0f, rest_height = 4.0f;
+    // Unrelated speeds, so that the bars do not visibly repeat a pattern.
+    constexpr double speeds[count] = {7.3, 9.7, 8.3};
+    constexpr double phases[count] = {0.0, 2.1, 4.2};
+
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    const float left = center.x - (bar_width * count + gap * (count - 1)) * 0.5f;
+    const float bottom = center.y + max_height * 0.5f;
+    for(int i = 0; i < count; ++i) {
+        float height = rest_height;
+        if(animated) {
+            const double wave = 0.5 + 0.5 * std::sin(ImGui::GetTime() * speeds[i] + phases[i]);
+            height += (max_height - rest_height) * static_cast<float>(wave);
+        }
+        const float x = left + (bar_width + gap) * static_cast<float>(i);
+        draw->AddRectFilled(ImVec2(x, bottom - height), ImVec2(x + bar_width, bottom), color, 1.0f);
+    }
+}
+
 void draw_cover(core::AppState &state, const std::string &cover_art, const char *fallback_icon, ImVec2 pos, float size,
                 float rounding) {
     ImDrawList *draw = ImGui::GetWindowDrawList();
