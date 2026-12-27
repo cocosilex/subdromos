@@ -131,6 +131,32 @@ void render_timeline(core::AppState &state, ImVec2 pos, float width) {
 }
 
 /**
+ * @brief Draws the button showing or hiding the queue panel, left of the volume controls.
+ * @param state Application state.
+ * @param bar Top left corner of the bar.
+ * @param bar_width Bar width.
+ * @param height Bar height.
+ */
+void render_queue_button(core::AppState &state, ImVec2 bar, float bar_width, float height) {
+    const float slider_width = 110.0f, button = 32.0f;
+    const ImVec2 pos(bar.x + bar_width - padding - slider_width - 12.0f - button * 2.0f,
+                     bar.y + (height - button) * 0.5f);
+
+    // Highlighted while the panel is open.
+    if(state.queue_open) {
+        const ImVec4 &accent = state.active_theme.accent;
+        ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + button, pos.y + button),
+                                                  ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, 0.16f)),
+                                                  8.0f);
+    }
+    ImGui::SetCursorScreenPos(pos);
+    if(icon_button(state, "##ToggleQueue", icons::ListMusic, button, 18.0f)) {
+        state.queue_open = !state.queue_open;
+    }
+    ImGui::SetItemTooltip("Queue");
+}
+
+/**
  * @brief Draws the mute button and volume slider, and saves changes.
  * @param state Application state.
  * @param bar Top left corner of the bar.
@@ -204,6 +230,7 @@ void render_player(core::AppState &state, float height) {
     const float timeline_width = std::min(width - side_width * 2.0f - padding * 2.0f, 640.0f);
     render_timeline(state, ImVec2(center_x - timeline_width * 0.5f, controls_y + play_size + 8.0f), timeline_width);
 
+    render_queue_button(state, bar, width, height);
     render_volume(state, bar, width, height);
 
     ImGui::EndChild();

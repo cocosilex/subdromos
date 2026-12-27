@@ -54,6 +54,7 @@ struct AppState {
     ui::Image logo; ///< Application icon texture, owned by ui::Window.
 
     // State of the player bar controls.
+    bool queue_open = false; ///< The queue panel is shown.
     bool seeking = false; ///< The seek slider is being dragged.
     float seek_target = 0.0f; ///< Position of the seek slider, from 0 to 1.
     float volume_before_mute = 1.0f; ///< Volume restored when unmuting.
@@ -67,6 +68,7 @@ struct AppState {
      */
     void logout() {
         current_view = View::Login;
+        queue_open = false;
         music_player.clear_queue();
         {
             std::lock_guard lock(session_mut);

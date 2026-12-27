@@ -81,6 +81,11 @@ public:
      * @param start_index Position of the first track to play, clamped to the queue.
      */
     void set_queue(std::vector<Track> tracks, std::size_t start_index = 0);
+    /**
+     * @brief Plays a track that is already in the queue, which is otherwise unchanged.
+     * @param index Position in the queue. Does nothing if out of range.
+     */
+    void play_queued(std::size_t index);
     /** @brief Stops playback and empties the queue. */
     void clear_queue();
 
@@ -134,6 +139,23 @@ public:
      * @return The track, if any.
      */
     std::optional<Track> current_track() const;
+    /**
+     * @brief Returns the number of tracks in the queue.
+     * @return Queue length.
+     */
+    std::size_t queue_size() const;
+    /**
+     * @brief Returns the position of the current track in the queue.
+     * @return Index, 0 if the queue is empty.
+     */
+    std::size_t queue_position() const;
+    /**
+     * @brief Returns a copy of a part of the queue, so that long queues need not be copied entirely.
+     * @param first Index of the first track.
+     * @param count Maximum number of tracks.
+     * @return The tracks in that range, shorter or empty if the queue ends before.
+     */
+    std::vector<Track> queue_slice(std::size_t first, std::size_t count) const;
     /**
      * @brief Returns why the last track failed to play, or an empty string if it did not fail.
      * @return The error message.

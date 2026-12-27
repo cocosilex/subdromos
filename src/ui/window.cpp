@@ -144,6 +144,8 @@ void Window::render_ui(core::AppState &state) {
     if(ImGui::Begin("##RootCanvas", nullptr, root_flags)) {
         const float player_bar_height = 92.0f;
         const float content_height = -player_bar_height;
+        const float queue_width = 280.0f;
+        const float content_width = state.queue_open ? -queue_width : 0.0f; // Leaves room for the queue
 
         components::render_sidebar(state, content_height);
 
@@ -152,7 +154,8 @@ void Window::render_ui(core::AppState &state) {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(32.0f, 28.0f));
         // Each view has its own child window, which preserves its scroll position.
         const std::string content_id = "##Content" + std::to_string(static_cast<int>(state.current_view));
-        ImGui::BeginChild(content_id.c_str(), ImVec2(0.0f, content_height), ImGuiChildFlags_AlwaysUseWindowPadding);
+        ImGui::BeginChild(content_id.c_str(), ImVec2(content_width, content_height),
+                          ImGuiChildFlags_AlwaysUseWindowPadding);
         // Applied inside the child only, otherwise EndChild would leave a gap above the player bar.
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 8.0f));
         switch(state.current_view) {
@@ -171,6 +174,11 @@ void Window::render_ui(core::AppState &state) {
         ImGui::PopStyleVar();
         ImGui::EndChild();
         ImGui::PopStyleVar();
+
+        if(state.queue_open) {
+            ImGui::SameLine();
+            components::render_queue(state, queue_width, content_height);
+        }
 
         components::render_player(state, player_bar_height);
     }

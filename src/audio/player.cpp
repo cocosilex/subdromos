@@ -72,6 +72,15 @@ void Player::set_queue(std::vector<Track> tracks, std::size_t start_index) {
     wake.release();
 }
 
+void Player::play_queued(std::size_t index) {
+    {
+        std::lock_guard lock(mut);
+        if(index >= queue.size()) return;
+        request_track(index);
+    }
+    wake.release();
+}
+
 void Player::clear_queue() { set_queue({}); }
 
 void Player::play() {
@@ -173,6 +182,23 @@ std::optional<Track> Player::current_track() const {
     std::lock_guard lock(mut);
     if(queue.empty()) return std::nullopt;
     return queue[queue_index];
+}
+
+std::size_t Player::queue_size() const {
+    std::lock_guard lock(mut);
+    return queue.size();
+}
+
+std::size_t Player::queue_position() const {
+    std::lock_guard lock(mut);
+    return queue_index;
+}
+
+std::vector<Track> Player::queue_slice(std::size_t first, std::size_t count) const {
+    std::lock_guard lock(mut);
+    const std::size_t begin = std::min(first, queue.size());
+    const std::size_t end = begin + std::min(count, queue.size() - begin);
+    return {queue.begin() + static_cast<std::ptrdiff_t>(begin), queue.begin() + static_cast<std::ptrdiff_t>(end)};
 }
 
 std::string Player::error() const {

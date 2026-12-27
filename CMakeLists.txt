@@ -156,6 +156,7 @@ add_executable(${PROJECT_NAME}
     src/ui/fallback_fonts.cpp
     src/ui/components/sidebar.cpp
     src/ui/components/player.cpp
+    src/ui/components/queue.cpp
     src/ui/components/widgets.cpp
     src/ui/components/library_widgets.cpp
     src/ui/views/login_view.cpp
