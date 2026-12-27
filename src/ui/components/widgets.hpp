@@ -62,6 +62,26 @@ void draw_cover(core::AppState &state, const std::string &cover_art, const char 
                 float rounding);
 
 /**
+     * @brief Fills a rectangle with blurred cover art, cropped to its proportions. Draws nothing until the
+     * image is available. Must be called on every frame while visible.
+     * @param state Application state.
+     * @param cover_art Cover art identifier.
+     * @param min Top left corner.
+     * @param max Bottom right corner.
+     * @param opacity From 0 to 1.
+     * @return true if the image is available.
+     */
+bool draw_blurred_cover(core::AppState &state, const std::string &cover_art, ImVec2 min, ImVec2 max, float opacity);
+
+/**
+     * @brief Draws a large icon above a message, in the middle of the current window. Used for empty panels.
+     * @param state Application state.
+     * @param icon Icon from ui/icons.hpp.
+     * @param message Text, on a single line.
+     */
+void draw_empty_message(const core::AppState &state, const char *icon, const char *message);
+
+/**
      * @brief Draws a rotating loading indicator.
      * @param state Application state.
      * @param center Center on screen.

@@ -17,7 +17,7 @@ enum class Panel {
     None, ///< No panel.
     Sidebar, ///< Left of the content.
     Content, ///< Current page.
-    Queue ///< Right of the content, if open.
+    Side ///< Queue or lyrics, right of the content, if open.
 };
 
 /**

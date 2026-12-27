@@ -21,6 +21,13 @@ void render_sidebar(core::AppState &state, float height);
      */
 void render_queue(core::AppState &state, float width, float height);
 /**
+     * @brief Draws the panel with the lyrics of the current track, which follow playback if synchronized.
+     * @param state Application state.
+     * @param width Panel width.
+     * @param height Child window height, negative values leave room below.
+     */
+void render_lyrics(core::AppState &state, float width, float height);
+/**
      * @brief Draws the player bar.
      * @param state Application state.
      * @param height Height of the bar.

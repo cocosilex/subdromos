@@ -57,9 +57,10 @@ public:
      * @param state Application state.
      * @param cover_art The coverArt field of an album, artist or song.
      * @param pixels Displayed size.
+     * @param blurred Returns a strongly blurred version, intended as a background.
      * @return The image, or nullptr until it is available. Only valid during the current frame.
      */
-    const Image *get(core::AppState &state, const std::string &cover_art, float pixels);
+    const Image *get(core::AppState &state, const std::string &cover_art, float pixels, bool blurred = false);
 
     /** @brief Removes all images. */
     void clear();
@@ -83,7 +84,7 @@ private:
 
     /** @brief One cached image. */
     struct Entry {
-        std::string key; ///< Cover art identifier and requested size.
+        std::string key; ///< Cover art identifier, requested size and effect.
         Status status = Status::Loading; ///< Loading state.
         Image image; ///< Valid when status is Ready.
         std::size_t bytes = 0; ///< Texture memory.

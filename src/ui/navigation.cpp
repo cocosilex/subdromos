@@ -14,11 +14,12 @@ void request_next_panel(core::AppState &state, bool backwards) {
     Panel next = Panel::Content;
     switch(state.focused_panel) {
         case Panel::None: break;
-        case Panel::Sidebar: next = backwards ? Panel::Queue : Panel::Content; break;
-        case Panel::Content: next = backwards ? Panel::Sidebar : Panel::Queue; break;
-        case Panel::Queue: next = backwards ? Panel::Content : Panel::Sidebar; break;
+        case Panel::Sidebar: next = backwards ? Panel::Side : Panel::Content; break;
+        case Panel::Content: next = backwards ? Panel::Sidebar : Panel::Side; break;
+        case Panel::Side: next = backwards ? Panel::Content : Panel::Sidebar; break;
     }
-    if(next == Panel::Queue && !state.queue_open) next = backwards ? Panel::Content : Panel::Sidebar;
+    if(next == Panel::Side && state.side_panel == core::SidePanel::None)
+        next = backwards ? Panel::Content : Panel::Sidebar;
     state.requested_panel = next;
 }
 

@@ -145,8 +145,9 @@ void Window::render_ui(core::AppState &state) {
     if(ImGui::Begin("##RootCanvas", nullptr, root_flags)) {
         const float player_bar_height = 92.0f;
         const float content_height = -player_bar_height;
-        const float queue_width = 280.0f;
-        const float content_width = state.queue_open ? -queue_width : 0.0f; // Leaves room for the queue
+        const float side_width = 280.0f;
+        const bool side_open = state.side_panel != core::SidePanel::None;
+        const float content_width = side_open ? -side_width : 0.0f; // Leaves room for the side panel
 
         components::render_sidebar(state, content_height);
 
@@ -179,10 +180,10 @@ void Window::render_ui(core::AppState &state) {
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
-        if(state.queue_open) {
-            ImGui::SameLine();
-            components::render_queue(state, queue_width, content_height);
-        }
+        // Read again, as logging out closes the panel.
+        if(state.side_panel != core::SidePanel::None) ImGui::SameLine();
+        if(state.side_panel == core::SidePanel::Queue) components::render_queue(state, side_width, content_height);
+        if(state.side_panel == core::SidePanel::Lyrics) components::render_lyrics(state, side_width, content_height);
 
         components::render_player(state, player_bar_height);
     }

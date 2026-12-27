@@ -121,7 +121,7 @@ void render_queue(core::AppState &state, float width, float height) {
     ImGui::GetWindowDrawList()->AddLine(pos, ImVec2(pos.x, pos.y + size.y), ImGui::GetColorU32(theme.delimiter));
 
     render_title(state);
-    update_panel_focus(state, Panel::Queue, true);
+    update_panel_focus(state, Panel::Side, true);
 
     // The list scrolls on its own, below the title.
     const bool appearing = ImGui::IsWindowAppearing();
@@ -130,7 +130,7 @@ void render_queue(core::AppState &state, float width, float height) {
     const std::size_t current = state.music_player.queue_position();
 
     if(count == 0) {
-        ImGui::TextColored(theme.text_muted, "The queue is empty");
+        draw_empty_message(state, icons::ListVideo, "The queue is empty");
     }
 
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));

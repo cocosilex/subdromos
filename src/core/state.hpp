@@ -10,6 +10,7 @@
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
 #include "ui/image_cache.hpp"
+#include "ui/lyrics_view.hpp"
 #include "ui/navigation.hpp"
 #include "ui/theme.hpp"
 
@@ -35,6 +36,13 @@ enum class View {
     Settings ///< Settings page.
 };
 
+/** @brief Panel displayed on the right of the page. */
+enum class SidePanel {
+    None, ///< Closed.
+    Queue, ///< Play queue.
+    Lyrics ///< Lyrics of the current track.
+};
+
 /**
  * @brief State of the application, owned by main().
  *
@@ -53,12 +61,13 @@ struct AppState {
     bool sidebar_collapsed = false; ///< The sidebar only displays icons.
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
+    ui::LyricsView lyrics_view; ///< Animations of the lyrics panel.
     ui::Image logo; ///< Application icon texture, owned by ui::Window.
 
     // State of the player bar controls.
     ui::Panel requested_panel = ui::Panel::None; ///< Panel to focus in this frame, see ui/navigation.hpp.
     ui::Panel focused_panel = ui::Panel::None; ///< Last focused panel.
-    bool queue_open = false; ///< The queue panel is shown.
+    SidePanel side_panel = SidePanel::None; ///< Panel shown on the right.
     bool seeking = false; ///< The seek slider is being dragged.
     float seek_target = 0.0f; ///< Position of the seek slider, from 0 to 1.
     float volume_before_mute = 1.0f; ///< Volume restored when unmuting.
@@ -66,6 +75,12 @@ struct AppState {
 
     std::mutex event_mutex; ///< Guards appstate_events.
     std::vector<std::function<void(AppState &)>> appstate_events; ///< Callbacks to run on the main thread.
+
+    /**
+     * @brief Shows a side panel instead of the current one, or closes it if it is already shown.
+     * @param panel Panel to toggle.
+     */
+    void toggle_side_panel(SidePanel panel) { side_panel = side_panel == panel ? SidePanel::None : panel; }
 
     /** @brief Mutes, or restores the previous volume. Does not save the settings. Main thread only. */
     void toggle_mute() {
@@ -80,7 +95,7 @@ struct AppState {
      */
     void logout() {
         current_view = View::Login;
-        queue_open = false;
+        side_panel = SidePanel::None;
         music_player.clear_queue();
         {
             std::lock_guard lock(session_mut);

@@ -173,6 +173,33 @@ void sort_alphabetically(std::vector<T> &items) {
 }
 
 /**
+ * @brief Parses one version of the lyrics of a song.
+ * @param item JSON entry.
+ * @return The lyrics, or std::nullopt if the entry has no lines.
+ */
+std::optional<Lyrics> parse_lyrics(const nlohmann::json &item) {
+    if(!item.is_object()) return std::nullopt;
+    const auto lines = item.find("line");
+    if(lines == item.end() || !lines->is_array() || lines->empty()) return std::nullopt;
+
+    Lyrics lyrics;
+    const auto synced = item.find("synced");
+    lyrics.synced = synced != item.end() && synced->is_boolean() && synced->get<bool>();
+
+    // Times are in milliseconds. A positive offset makes the lyrics appear sooner.
+    const float offset = number(item, "offset");
+    for(const nlohmann::json &line : *lines) {
+        if(!line.is_object()) continue;
+        lyrics.lines.push_back({(number(line, "start") - offset) / 1000.0f, text(line, "value")});
+    }
+    if(lyrics.synced) {
+        std::stable_sort(lyrics.lines.begin(), lyrics.lines.end(),
+                         [](const LyricsLine &a, const LyricsLine &b) { return a.start < b.start; });
+    }
+    return lyrics;
+}
+
+/**
  * @brief Parses a song.
  * @param item JSON entry.
  * @return The song, or std::nullopt if the entry has no identifier.
@@ -384,6 +411,30 @@ void update_playlists(AppState &state) {
 
     fetch_page(state, &Library::playlists, false, build_url(state, "getPlaylists.view", {}), "playlists", "playlist",
                parse_playlist);
+}
+
+void update_lyrics(AppState &state, const std::string &song_id) {
+    if(state.library.lyrics.song_id == song_id) return;
+
+    state.library.lyrics = Lyrics{.song_id = song_id, .loading = true};
+    fetch_list<Lyrics>(state, build_url(state, "getLyricsBySongId.view", {{"id", song_id}}), "lyricsList",
+                       "structuredLyrics", parse_lyrics,
+                       [song_id](AppState &app, std::vector<Lyrics> versions, std::size_t, const std::string &error) {
+                           Lyrics &lyrics = app.library.lyrics;
+                           if(lyrics.song_id != song_id) return; // Another song was requested in the meantime
+
+                           // There may be several languages. Synchronized lyrics are preferred.
+                           const auto synced = std::find_if(versions.begin(), versions.end(),
+                                                            [](const Lyrics &version) { return version.synced; });
+                           if(synced != versions.end()) {
+                               lyrics = std::move(*synced);
+                           } else if(!versions.empty()) {
+                               lyrics = std::move(versions.front());
+                           }
+                           lyrics.song_id = song_id;
+                           lyrics.loading = false;
+                           lyrics.error = error;
+                       });
 }
 
 void play_collection(AppState &state, const CollectionRef &ref) {

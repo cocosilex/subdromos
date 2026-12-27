@@ -17,11 +17,31 @@
 #include "core/settings.hpp"
 #include "core/state.hpp"
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
+namespace {
+/**
+ * @brief Makes large buffers, such as downloaded tracks and decoded covers, return to the system once freed.
+ *
+ * By default, glibc raises its threshold as large buffers are freed, then keeps the next ones in a separate pool
+ * for each thread, so that memory usage grows as tracks are skipped. Setting the threshold keeps it fixed.
+ * Must be called before starting any thread. Does nothing with other C libraries.
+ */
+void release_large_buffers() {
+#ifdef __GLIBC__
+    mallopt(M_MMAP_THRESHOLD, 256 * 1024);
+#endif
+}
+}
+
 /**
  * @brief Loads settings and credentials, then runs the main loop until the window is closed.
  * @return 0 on success, 1 on a fatal error.
  */
 int main() {
+    release_large_buffers();
     std::cout << "[START] Starting...\n";
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
@@ -49,13 +69,12 @@ int main() {
 
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
-                if(subdromos::ui::handle_shortcut(state, event)) continue;
+                if(subdromos::ui::handle_shortcut(state, window, event)) continue;
 
                 ImGui_ImplSDL3_ProcessEvent(&event);
                 if(event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                     running = false;
                 }
-
             }
 
             window.prepare_frame();

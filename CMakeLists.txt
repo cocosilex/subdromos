@@ -154,11 +154,13 @@ add_executable(${PROJECT_NAME}
     src/ui/navigation.cpp
     src/ui/theme.cpp
     src/ui/image_cache.cpp
+    src/ui/blur.cpp
     src/ui/app_icon.cpp
     src/ui/fallback_fonts.cpp
     src/ui/components/sidebar.cpp
     src/ui/components/player.cpp
     src/ui/components/queue.cpp
+    src/ui/components/lyrics.cpp
     src/ui/components/widgets.cpp
     src/ui/components/library_widgets.cpp
     src/ui/views/login_view.cpp

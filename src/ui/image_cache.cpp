@@ -4,11 +4,13 @@
  */
 
 #include "image_cache.hpp"
+#include "blur.hpp"
 #include "core/state.hpp"
 
 #include <GL/gl.h>
 #include <stb_image.h>
 
+#include <algorithm>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -17,6 +19,7 @@ namespace subdromos::ui {
 namespace {
 constexpr int max_in_flight = 4; ///< Maximum number of simultaneous downloads.
 constexpr double retry_delay = 30.0; ///< In seconds.
+constexpr int blur_divisor = 12; ///< Image size divided by the blur radius.
 
 /**
  * @brief Rounds up to a few fixed sizes, so that similar layouts share the same images.
@@ -49,11 +52,11 @@ ImTextureID create_texture(const unsigned char *pixels, int width, int height) {
     return static_cast<ImTextureID>(texture);
 }
 
-const Image *ImageCache::get(core::AppState &state, const std::string &cover_art, float pixels) {
+const Image *ImageCache::get(core::AppState &state, const std::string &cover_art, float pixels, bool blurred) {
     if(cover_art.empty() || cancel) return nullptr;
 
     const int size = size_for(pixels);
-    const std::string key = cover_art + "@" + std::to_string(size);
+    const std::string key = cover_art + "@" + std::to_string(size) + (blurred ? "@blur" : "");
 
     const auto found = index.find(key);
     if(found != index.end()) {
@@ -81,7 +84,7 @@ const Image *ImageCache::get(core::AppState &state, const std::string &cover_art
         url = state.session.build_url("getCoverArt.view", {{"id", cover_art}, {"size", std::to_string(size)}});
     }
 
-    state.threadpool.enqueue([&state, &cancel = cancel, key, url = std::move(url),
+    state.threadpool.enqueue([&state, &cancel = cancel, key, blurred, url = std::move(url),
                               request_generation = generation](net::SubsonicClient &client) {
         std::shared_ptr<unsigned char> decoded;
         int width = 0, height = 0;
@@ -92,6 +95,7 @@ const Image *ImageCache::get(core::AppState &state, const std::string &cover_art
             decoded.reset(stbi_load_from_memory(reinterpret_cast<const stbi_uc *>(data.data()),
                                                 static_cast<int>(data.size()), &width, &height, &channels, 4),
                           stbi_image_free);
+            if(decoded && blurred) blur_image(decoded.get(), width, height, std::max(width, height) / blur_divisor);
         }
 
         std::lock_guard lock(state.event_mutex);

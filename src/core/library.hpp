@@ -90,6 +90,21 @@ struct RemoteList {
     std::size_t offset = 0; ///< Start of the next page, counting invalid entries.
 };
 
+/** @brief One line of lyrics. */
+struct LyricsLine {
+    float start = 0.0f; ///< Time at which it is sung, in seconds. Unused without synchronization.
+    std::string text; ///< Content, empty between verses.
+};
+
+/** @brief Lyrics of a song. */
+struct Lyrics {
+    std::string song_id; ///< Song they were requested for, empty if none.
+    bool synced = false; ///< The lines have a start time, by which they are sorted.
+    std::vector<LyricsLine> lines; ///< Content, empty if the song has no lyrics.
+    bool loading = false; ///< A request is in progress.
+    std::string error; ///< Why the request failed.
+};
+
 /** @brief Local copy of the server's library. Must be accessed from the main thread only. */
 struct Library {
     RemoteList<Collection> albums; ///< All albums, loaded in pages.
@@ -100,6 +115,8 @@ struct Library {
     OpenedCollection opened_album; ///< Shown by View::Album.
     OpenedCollection opened_playlist; ///< Shown by View::Playlist.
     OpenedArtist opened_artist; ///< Shown by View::Artist.
+
+    Lyrics lyrics; ///< Last lyrics requested by update_lyrics().
 
     std::optional<CollectionRef> starting; ///< Collection to play once its songs are received.
     bool starting_shuffled = false; ///< The artist in starting will be shuffled. Unused for other kinds.
@@ -135,6 +152,14 @@ void update_artists(AppState &state);
  * @param state Application state.
  */
 void update_playlists(AppState &state);
+
+/**
+ * @brief Fetches the lyrics of a song into Library::lyrics, unless they are already there. To be called on
+ * every frame while they are displayed. Requires the songLyrics extension of OpenSubsonic. Main thread only.
+ * @param state Application state.
+ * @param song_id Server identifier of the song.
+ */
+void update_lyrics(AppState &state, const std::string &song_id);
 
 /**
  * @brief Fetches the songs of an album or playlist, then replaces the queue with them. Only the most

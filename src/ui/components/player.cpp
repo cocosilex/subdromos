@@ -153,19 +153,26 @@ bool toggle_button(const core::AppState &state, const char *id, const char *icon
 }
 
 /**
- * @brief Draws the button showing or hiding the queue panel, left of the volume controls.
+ * @brief Draws the buttons showing or hiding the lyrics and the queue, left of the volume controls.
  * @param state Application state.
  * @param bar Top left corner of the bar.
  * @param bar_width Bar width.
  * @param height Bar height.
  */
-void render_queue_button(core::AppState &state, ImVec2 bar, float bar_width, float height) {
-    const float slider_width = 110.0f, button = 32.0f;
-    const ImVec2 pos(bar.x + bar_width - padding - slider_width - 12.0f - button * 2.0f,
-                     bar.y + (height - button) * 0.5f);
+void render_panel_buttons(core::AppState &state, ImVec2 bar, float bar_width, float height) {
+    const float slider_width = 110.0f, button = 32.0f, gap = 6.0f;
+    const ImVec2 queue_pos(bar.x + bar_width - padding - slider_width - (gap + button) * 2.0f,
+                           bar.y + (height - button) * 0.5f);
+    const ImVec2 lyrics_pos(queue_pos.x - gap - button, queue_pos.y);
 
-    if(toggle_button(state, "##ToggleQueue", icons::ListVideo, pos, button, state.queue_open)) {
-        state.queue_open = !state.queue_open;
+    if(toggle_button(state, "##ToggleLyrics", icons::Microphone, lyrics_pos, button,
+                     state.side_panel == core::SidePanel::Lyrics)) {
+        state.toggle_side_panel(core::SidePanel::Lyrics);
+    }
+    item_tooltip("Lyrics");
+    if(toggle_button(state, "##ToggleQueue", icons::ListVideo, queue_pos, button,
+                     state.side_panel == core::SidePanel::Queue)) {
+        state.toggle_side_panel(core::SidePanel::Queue);
     }
     item_tooltip("Queue");
 }
@@ -248,7 +255,7 @@ void render_player(core::AppState &state, float height) {
     const float timeline_width = std::min(width - side_width * 2.0f - padding * 2.0f, 640.0f);
     render_timeline(state, ImVec2(center_x - timeline_width * 0.5f, controls_y + play_size + 8.0f), timeline_width);
 
-    render_queue_button(state, bar, width, height);
+    render_panel_buttons(state, bar, width, height);
     render_volume(state, bar, width, height);
 
     ImGui::EndChild();

@@ -78,6 +78,29 @@ void draw_cover(core::AppState &state, const std::string &cover_art, const char 
                           ImGui::GetColorU32(IM_COL32_WHITE), rounding);
 }
 
+bool draw_blurred_cover(core::AppState &state, const std::string &cover_art, ImVec2 min, ImVec2 max, float opacity) {
+    // The smallest size is enough, as no detail is left after blurring.
+    const Image *image = state.images.get(state, cover_art, 1.0f, true);
+    if(!image || max.x <= min.x || max.y <= min.y) return false;
+
+    const float width = static_cast<float>(image->width), height = static_cast<float>(image->height);
+    const float scale = std::max((max.x - min.x) / width, (max.y - min.y) / height);
+    const ImVec2 margin((1.0f - (max.x - min.x) / (width * scale)) * 0.5f,
+                        (1.0f - (max.y - min.y) / (height * scale)) * 0.5f);
+    ImGui::GetWindowDrawList()->AddImage(image->texture, min, max, margin, ImVec2(1.0f - margin.x, 1.0f - margin.y),
+                                         ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, opacity)));
+    return true;
+}
+
+void draw_empty_message(const core::AppState &state, const char *icon, const char *message) {
+    const ImVec2 pos = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+    const ImVec2 center(pos.x + size.x * 0.5f, pos.y + size.y * 0.5f);
+    const ImU32 color = ImGui::GetColorU32(state.active_theme.text_muted);
+    draw_icon(state, icon, ImVec2(center.x, center.y - 24.0f), 48.0f, color);
+    ImGui::GetWindowDrawList()->AddText(ImVec2(center.x - ImGui::CalcTextSize(message).x * 0.5f, center.y + 16.0f),
+                                        color, message);
+}
+
 void draw_spinner(const core::AppState &state, ImVec2 center, float size, ImU32 color) {
     ImDrawList *draw = ImGui::GetWindowDrawList();
     const int first_vertex = draw->VtxBuffer.Size;

@@ -91,7 +91,10 @@ bool handle_plain(core::AppState &state, const SDL_KeyboardEvent &key) {
             state.music_player.set_shuffle(!state.music_player.shuffle());
             break;
         case SDLK_Q:
-            if(!key.repeat) state.queue_open = !state.queue_open;
+            if(!key.repeat) state.toggle_side_panel(core::SidePanel::Queue);
+            return true;
+        case SDLK_L:
+            if(!key.repeat) state.toggle_side_panel(core::SidePanel::Lyrics);
             return true;
         default: return false;
     }
@@ -100,11 +103,11 @@ bool handle_plain(core::AppState &state, const SDL_KeyboardEvent &key) {
 }
 }
 
-bool handle_shortcut(core::AppState &state, const SDL_Event &event) {
+bool handle_shortcut(core::AppState &state, Window &window, const SDL_Event &event) {
     if(event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
         window.toggle_fullscreen();
     }
-    
+
     // The volume is saved once the key is released.
     if(event.type == SDL_EVENT_KEY_UP && state.volume_unsaved &&
        (event.key.key == SDLK_UP || event.key.key == SDLK_DOWN)) {

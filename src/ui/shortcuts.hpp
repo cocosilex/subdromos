@@ -5,6 +5,7 @@
 #pragma once
 
 #include "core/state.hpp"
+#include "ui/window.hpp"
 
 #include <SDL3/SDL_events.h>
 
@@ -15,7 +16,7 @@ struct ShortcutHelp {
     const char *action; ///< Effect.
 };
 
-/** @brief Listed shortcuts, including those handled by ImGui and by main(). */
+/** @brief Listed shortcuts, including those handled by ImGui. */
 inline constexpr ShortcutHelp shortcut_help[] = {
     {"Arrows", "Move inside a panel"},
     {"Tab / Shift + Tab", "Next or previous panel"},
@@ -29,15 +30,17 @@ inline constexpr ShortcutHelp shortcut_help[] = {
     {"M", "Mute or unmute"},
     {"S", "Turn shuffle on or off"},
     {"Q", "Show or hide the queue"},
+    {"L", "Show or hide the lyrics"},
     {"F11", "Full screen"},
 };
 
 /**
- * @brief Runs the shortcut of a keyboard event, if any. Shortcuts are disabled on the login page and while
+ * @brief Runs the shortcut of a keyboard event, if any. Except for F11, they are disabled on the login page and while
  * typing. Main thread only, requires the ImGui context.
  * @param state Application state.
+ * @param window Window switched to full screen by F11.
  * @param event Any SDL event.
  * @return true if the event was used, in which case it must not be forwarded to ImGui.
  */
-bool handle_shortcut(core::AppState &state, const SDL_Event &event);
+bool handle_shortcut(core::AppState &state, Window &window, const SDL_Event &event);
 }

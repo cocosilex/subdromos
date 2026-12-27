@@ -22,6 +22,7 @@ inline constexpr const char *User = "\uE19F"; ///< Artist.
 inline constexpr const char *Music = "\uE122"; ///< Song.
 inline constexpr const char *ListMusic = "\uE2E0"; ///< Playlist.
 inline constexpr const char *ListVideo = "\uE2E2"; ///< Queue.
+inline constexpr const char *Microphone = "\uE349"; ///< Lyrics.
 inline constexpr const char *Settings = "\uE154"; ///< Settings page.
 inline constexpr const char *Sun = "\uE178"; ///< Light theme.
 inline constexpr const char *Moon = "\uE11E"; ///< Dark theme.
