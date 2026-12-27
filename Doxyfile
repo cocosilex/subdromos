@@ -1,0 +1,18 @@
+# Run `cmake --build build --target docs`, or `doxygen` from the repository root.
+PROJECT_NAME           = subdromos
+INPUT                  = src
+RECURSIVE              = YES
+OUTPUT_DIRECTORY       = build/docs
+GENERATE_LATEX         = NO
+QUIET                  = YES
+
+# Include internals, as all code must be documented.
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+
+# Missing or incomplete documentation fails the build.
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS

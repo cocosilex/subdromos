@@ -1,0 +1,138 @@
+/**
+ * @file
+ * @brief Implementation of the shared drawing functions.
+ */
+
+#include "ui/components/widgets.hpp"
+#include "ui/icons.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace subdromos::ui::components {
+
+TimeText format_time(float seconds) {
+    const int total = std::max(0, static_cast<int>(seconds));
+    TimeText out;
+    if(total >= 3600) {
+        std::snprintf(out.text, sizeof(out.text), "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60);
+    } else {
+        std::snprintf(out.text, sizeof(out.text), "%d:%02d", total / 60, total % 60);
+    }
+    return out;
+}
+
+void draw_icon(const core::AppState &state, const char *icon, ImVec2 center, float size, ImU32 color) {
+    const ImVec2 extent = state.fonts.icons->CalcTextSizeA(size, FLT_MAX, 0.0f, icon);
+    const ImVec2 pos(std::round(center.x - extent.x * 0.5f), std::round(center.y - extent.y * 0.5f));
+    ImGui::GetWindowDrawList()->AddText(state.fonts.icons, size, pos, color, icon);
+}
+
+void draw_play_symbol(ImVec2 center, ImU32 color) {
+    // Offset to the right so that the triangle appears visually centered.
+    ImGui::GetWindowDrawList()->AddTriangleFilled(ImVec2(center.x - 4.5f, center.y - 7.5f),
+                                                  ImVec2(center.x + 8.0f, center.y),
+                                                  ImVec2(center.x - 4.5f, center.y + 7.5f), color);
+}
+
+void draw_cover(core::AppState &state, const std::string &cover_art, const char *fallback_icon, ImVec2 pos, float size,
+                float rounding) {
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    const ImVec2 end(pos.x + size, pos.y + size);
+
+    const Image *image = state.images.get(state, cover_art, size * ImGui::GetIO().DisplayFramebufferScale.x);
+    if(!image) {
+        draw->AddRectFilled(pos, end, ImGui::GetColorU32(state.active_theme.card_hover_bg), rounding);
+        draw_icon(state, fallback_icon, ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f), size * 0.4f,
+                  ImGui::GetColorU32(state.active_theme.text_muted));
+        return;
+    }
+
+    // Crops the longest side to obtain a square.
+    const float width = static_cast<float>(image->width), height = static_cast<float>(image->height);
+    const float side = std::min(width, height);
+    const ImVec2 margin((1.0f - side / width) * 0.5f, (1.0f - side / height) * 0.5f);
+    draw->AddImageRounded(image->texture, pos, end, margin, ImVec2(1.0f - margin.x, 1.0f - margin.y),
+                          ImGui::GetColorU32(IM_COL32_WHITE), rounding);
+}
+
+void draw_spinner(const core::AppState &state, ImVec2 center, float size, ImU32 color) {
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    const int first_vertex = draw->VtxBuffer.Size;
+    draw_icon(state, icons::Loader, center, size, color);
+
+    const float angle = static_cast<float>(std::fmod(ImGui::GetTime() * 5.0, 2.0 * 3.14159265358979));
+    const float c = std::cos(angle), s = std::sin(angle);
+    for(int i = first_vertex; i < draw->VtxBuffer.Size; ++i) {
+        ImVec2 &p = draw->VtxBuffer[i].pos;
+        const float x = p.x - center.x, y = p.y - center.y;
+        p = ImVec2(center.x + x * c - y * s, center.y + x * s + y * c);
+    }
+}
+
+void draw_text_ellipsis(ImVec2 pos, float max_width, float size, ImU32 color, const char *text) {
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    ImFont *font = ImGui::GetFont();
+
+    if(font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x <= max_width) {
+        draw->AddText(font, size, pos, color, text);
+        return;
+    }
+
+    const char *ellipsis = "...";
+    const float room = max_width - font->CalcTextSizeA(size, FLT_MAX, 0.0f, ellipsis).x;
+    if(room <= 0.0f) return;
+
+    const char *end = text;
+    const float used = font->CalcTextSizeA(size, room, 0.0f, text, nullptr, &end).x;
+    draw->AddText(font, size, pos, color, text, end);
+    draw->AddText(font, size, ImVec2(pos.x + used, pos.y), color, ellipsis);
+}
+
+bool icon_button(const core::AppState &state, const char *id, const char *icon, float size, float icon_size) {
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const bool clicked = ImGui::InvisibleButton(id, ImVec2(size, size), ImGuiButtonFlags_EnableNav);
+    const bool hovered = ImGui::IsItemHovered();
+
+    const ImVec4 &color = hovered ? state.active_theme.text_important : state.active_theme.text_normal;
+    draw_icon(state, icon, ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f),
+              ImGui::IsItemActive() ? icon_size - 1.0f : icon_size, ImGui::GetColorU32(color));
+    return clicked;
+}
+
+bool slim_slider(const core::AppState &state, const char *id, float &value, float width) {
+    const float height = 16.0f; // Larger than the visible track, to make it easier to grab
+    const float thickness = 4.0f;
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+
+    width = std::max(width, 1.0f);
+    ImGui::InvisibleButton(id, ImVec2(width, height));
+    const bool active = ImGui::IsItemActive();
+    const bool highlighted = active || ImGui::IsItemHovered();
+
+    if(active) {
+        value = (ImGui::GetIO().MousePos.x - pos.x) / width;
+    }
+    value = std::clamp(value, 0.0f, 1.0f);
+
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    const theme::Palette &theme = state.active_theme;
+    const float center_y = pos.y + height * 0.5f;
+    const float top = center_y - thickness * 0.5f, bottom = center_y + thickness * 0.5f;
+    const float filled_x = pos.x + width * value;
+
+    draw->AddRectFilled(ImVec2(pos.x, top), ImVec2(pos.x + width, bottom), ImGui::GetColorU32(theme.slider_track),
+                        thickness * 0.5f);
+    if(filled_x > pos.x) {
+        draw->AddRectFilled(ImVec2(pos.x, top), ImVec2(filled_x, bottom),
+                            ImGui::GetColorU32(highlighted ? theme.accent_hover : theme.accent), thickness * 0.5f);
+    }
+    if(highlighted) {
+        draw->AddCircleFilled(ImVec2(filled_x, center_y), 6.0f, ImGui::GetColorU32(theme.text_important));
+    }
+
+    return active;
+}
+
+}

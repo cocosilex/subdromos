@@ -1,0 +1,29 @@
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: c++20
+
+IndentWidth: 4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 120
+
+SpaceBeforeParens: Never
+IndentCaseLabels: true
+PointerAlignment: Right
+ReferenceAlignment: Right
+NamespaceIndentation: None
+FixNamespaceComments: false
+
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+BreakTemplateDeclarations: Yes
+SpaceAfterTemplateKeyword: false
+
+# Include order is kept as written, and comments are never rewrapped.
+SortIncludes: Never
+ReflowComments: false
+AlignTrailingComments:
+  Kind: Leave

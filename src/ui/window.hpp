@@ -1,0 +1,58 @@
+/**
+ * @file
+ * @brief Application window.
+ */
+#pragma once
+
+#include <SDL3/SDL_video.h>
+#include <string>
+#include <SDL3/SDL.h>
+
+#include "core/state.hpp"
+#include "ui/fallback_fonts.hpp"
+
+namespace subdromos::ui {
+/** @brief Owns the SDL window, the OpenGL context and the ImGui context. */
+class Window {
+public:
+    /**
+     * @brief Creates the window and initializes ImGui.
+     * @param title Window title.
+     * @param width Initial width.
+     * @param height Initial height.
+     * @param state Application state, must outlive the window.
+     * @throws std::runtime_error if SDL, the window or the OpenGL context cannot be created.
+     */
+    Window(const std::string &title, int width, int height, core::AppState &state);
+    /** @brief Releases the textures, then ImGui, the context and the window. */
+    ~Window();
+
+    /** @brief Not copyable, as it owns system resources. */
+    Window(const Window &) = delete;
+    /** @brief Not copy assignable. */
+    Window &operator=(const Window &) = delete;
+
+    /** @brief Starts a new ImGui frame. */
+    void prepare_frame();
+    /**
+     * @brief Draws the current page, with the sidebar and player bar once logged in.
+     * @param state Application state.
+     */
+    void render_ui(core::AppState &state);
+    /** @brief Renders the frame and swaps the buffers. */
+    void render_frame();
+
+private:
+    core::AppState &state_; ///< Application state.
+    SDL_Window *window_ = nullptr; ///< Owned window.
+    SDL_GLContext gl_context_ = nullptr; ///< Owned OpenGL context.
+    FallbackFonts fallback_fonts_; ///< Referenced by the ImGui context, which ~Window destroys first.
+
+    /**
+     * @brief Loads the fonts and applies the active palette.
+     * @param state Application state.
+     */
+    void setup_imgui_theme(core::AppState &state);
+};
+
+}

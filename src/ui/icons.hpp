@@ -1,0 +1,28 @@
+/**
+ * @file
+ * @brief Code points of the embedded icon font.
+ */
+#pragma once
+
+/**
+ * @brief Subset of the Lucide 1.96.0 icon font (assets/icons), drawn with state.fonts.icons.
+ *
+ * To add an icon, look up its code point in font/info.json from the lucide-static npm package,
+ * declare it here and run assets/icons/subset.py.
+ */
+namespace subdromos::ui::icons {
+inline constexpr const char *SkipBack = "\uE15F"; ///< Previous track.
+inline constexpr const char *SkipForward = "\uE160"; ///< Next track.
+inline constexpr const char *VolumeLow = "\uE1AA"; ///< Low volume.
+inline constexpr const char *VolumeHigh = "\uE1AB"; ///< High volume.
+inline constexpr const char *VolumeMuted = "\uE1AC"; ///< Muted.
+inline constexpr const char *Disc = "\uE494"; ///< Album and logo.
+inline constexpr const char *User = "\uE19F"; ///< Artist.
+inline constexpr const char *Music = "\uE122"; ///< Song.
+inline constexpr const char *ListMusic = "\uE2E0"; ///< Playlist.
+inline constexpr const char *Settings = "\uE154"; ///< Settings page.
+inline constexpr const char *Sun = "\uE178"; ///< Light theme.
+inline constexpr const char *Moon = "\uE11E"; ///< Dark theme.
+inline constexpr const char *Loader = "\uE10A"; ///< Loading spinner.
+inline constexpr const char *Alert = "\uE077"; ///< Error.
+}

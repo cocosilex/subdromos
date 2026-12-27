@@ -1,0 +1,115 @@
+/**
+ * @file
+ * @brief Navigation sidebar.
+ */
+
+#include "core/settings.hpp"
+#include "imgui.h"
+#include "ui/components/components.hpp"
+#include "ui/components/widgets.hpp"
+#include "ui/icons.hpp"
+
+namespace subdromos::ui::components {
+namespace {
+constexpr float item_height = 40.0f; ///< Height of a navigation item.
+
+/**
+ * @brief Draws a sidebar entry.
+ * @param state Application state.
+ * @param icon Icon glyph.
+ * @param label Text, also used as identifier.
+ * @param selected Whether to highlight it.
+ * @return true when clicked.
+ */
+bool nav_item(core::AppState &state, const char *icon, const char *label, bool selected) {
+    const theme::Palette &theme = state.active_theme;
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const ImVec2 size(ImGui::GetContentRegionAvail().x, item_height);
+
+    const bool clicked = ImGui::InvisibleButton(label, size, ImGuiButtonFlags_EnableNav);
+    const bool hovered = ImGui::IsItemHovered();
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+
+    if(selected || hovered) {
+        ImVec4 background = theme.card_hover_bg;
+        if(selected) background = ImVec4(theme.accent.x, theme.accent.y, theme.accent.z, 0.16f);
+        draw->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y), ImGui::GetColorU32(background), 8.0f);
+    }
+
+    const float center_y = pos.y + size.y * 0.5f;
+    draw_icon(state, icon, ImVec2(pos.x + 22.0f, center_y), 18.0f,
+              ImGui::GetColorU32(selected ? theme.accent : theme.text_normal));
+    draw->AddText(ImVec2(pos.x + 42.0f, center_y - ImGui::GetFontSize() * 0.5f),
+                  ImGui::GetColorU32(selected || hovered ? theme.text_important : theme.text_normal), label);
+    return clicked;
+}
+
+/**
+ * @brief Draws a sidebar entry that opens a page.
+ * @param state Application state.
+ * @param icon Icon glyph.
+ * @param label Text.
+ * @param view Page to open.
+ */
+void nav_view(core::AppState &state, const char *icon, const char *label, core::View view) {
+    // An album page belongs to either Albums or Artists, depending on where it was opened from.
+    core::View current = state.current_view;
+    if(current == core::View::Album)
+        current = state.library.opened_album.from_artist ? core::View::Artists : core::View::Albums;
+    if(current == core::View::Artist) current = core::View::Artists;
+    if(current == core::View::Playlist) current = core::View::Playlists;
+    if(nav_item(state, icon, label, current == view)) {
+        state.current_view = view;
+    }
+}
+}
+
+void render_sidebar(core::AppState &state, float height) {
+    const float sidebar_width = 220.0f;
+    const theme::Palette &theme = state.active_theme;
+
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.sidebar_bg);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 16.0f));
+    ImGui::BeginChild("##Sidebar", ImVec2(sidebar_width, height), ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 4.0f));
+
+    const ImVec2 pos = ImGui::GetWindowPos();
+    const ImVec2 size = ImGui::GetWindowSize();
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    draw->AddLine(ImVec2(pos.x + size.x - 1.0f, pos.y), ImVec2(pos.x + size.x - 1.0f, pos.y + size.y),
+                  ImGui::GetColorU32(theme.delimiter));
+
+    // Logo
+    const ImVec2 logo = ImGui::GetCursorScreenPos();
+    const float tile = 32.0f;
+    draw->AddRectFilled(ImVec2(logo.x + 6.0f, logo.y), ImVec2(logo.x + 6.0f + tile, logo.y + tile),
+                        ImGui::GetColorU32(theme.accent), 8.0f);
+    draw_icon(state, icons::Disc, ImVec2(logo.x + 6.0f + tile * 0.5f, logo.y + tile * 0.5f), 20.0f,
+              ImGui::GetColorU32(theme.on_accent));
+    draw->AddText(ImGui::GetFont(), theme::text_large_size,
+                  ImVec2(logo.x + 6.0f + tile + 10.0f, logo.y + (tile - theme::text_large_size) * 0.5f),
+                  ImGui::GetColorU32(theme.text_important), "subdromos");
+    ImGui::Dummy(ImVec2(0.0f, tile + 16.0f));
+
+    nav_view(state, icons::Disc, "Albums", core::View::Albums);
+    nav_view(state, icons::User, "Artists", core::View::Artists);
+    nav_view(state, icons::Music, "Songs", core::View::Songs);
+    nav_view(state, icons::ListMusic, "Playlists", core::View::Playlists);
+
+    // Items aligned to the bottom of the sidebar.
+    ImGui::SetCursorPosY(size.y - 16.0f - item_height * 2.0f - 4.0f);
+    if(nav_item(state, state.dark_theme ? icons::Sun : icons::Moon, state.dark_theme ? "Light theme" : "Dark theme",
+                false)) {
+        state.dark_theme = !state.dark_theme;
+        state.active_theme = state.dark_theme ? theme::DarkTheme : theme::LightTheme;
+        theme::apply(state.active_theme);
+        core::save_settings(state, core::default_settings_path());
+    }
+    nav_view(state, icons::Settings, "Settings", core::View::Settings);
+
+    ImGui::PopStyleVar();
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+}
+}

@@ -1,0 +1,88 @@
+/**
+ * @file
+ * @brief Central application state.
+ */
+#pragma once
+
+#include "audio/player.hpp"
+#include "core/credentials.hpp"
+#include "core/library.hpp"
+#include "core/threadpool.hpp"
+#include "net/subsonic_session.hpp"
+#include "ui/image_cache.hpp"
+#include "ui/theme.hpp"
+
+#include <functional>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace subdromos::core {
+/** @brief Page displayed by the window. */
+enum class View {
+    Login, ///< Login form.
+    Albums, ///< Grid of albums.
+    Album, ///< Page of library.opened_album.
+    Songs, ///< List of songs.
+    Artists, ///< Grid of artists.
+    Artist, ///< Page of library.opened_artist.
+    Playlists, ///< Grid of playlists.
+    Playlist, ///< Page of library.opened_playlist.
+    Settings ///< Settings page.
+};
+
+/**
+ * @brief State of the application, owned by main().
+ *
+ * Only the main thread may write it. Workers hand results back through appstate_events.
+ */
+struct AppState {
+    std::mutex session_mut; ///< Guards session.
+    net::SubsonicSession session; ///< Authenticated session.
+    audio::Player music_player{session, session_mut}; ///< Audio player.
+
+    core::Library library; ///< Local copy of the server's library.
+    View current_view = View::Login; ///< Displayed page.
+
+    bool dark_theme = true; ///< Whether the dark palette is selected.
+    ui::theme::Palette active_theme = ui::theme::DarkTheme; ///< Colors in use.
+    ui::theme::Fonts fonts; ///< Loaded fonts.
+    ui::ImageCache images; ///< Cover art textures.
+
+    // State of the player bar controls.
+    bool seeking = false; ///< The seek slider is being dragged.
+    float seek_target = 0.0f; ///< Position of the seek slider, from 0 to 1.
+    float volume_before_mute = 1.0f; ///< Volume restored when unmuting.
+
+    std::mutex event_mutex; ///< Guards appstate_events.
+    std::vector<std::function<void(AppState &)>> appstate_events; ///< Callbacks to run on the main thread.
+
+    /** @brief Returns to the login page and discards the session, queue, images and library. */
+    void logout() {
+        current_view = View::Login;
+        music_player.clear_queue();
+        {
+            std::lock_guard lock(session_mut);
+            session = net::SubsonicSession();
+        }
+        images.clear();
+        library.reset();
+    }
+
+    std::string error_message; ///< Error shown on the login page.
+    bool is_authenticating = false; ///< A login request is in progress.
+    Credentials creds; ///< Login form input, wiped after a successful login.
+
+    /**
+     * @brief Network workers. Must remain the last member: it is destroyed first, so that the workers are
+     * joined while the objects they use are still alive.
+     */
+    core::ThreadPool threadpool{2};
+};
+
+/**
+ * @brief Runs the callbacks queued by the workers. Main thread only.
+ * @param state Application state.
+ */
+void process_appstate_events(AppState &state);
+}

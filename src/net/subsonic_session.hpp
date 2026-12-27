@@ -1,0 +1,53 @@
+/**
+ * @file
+ * @brief Authenticated URLs of a Subsonic session.
+ */
+#pragma once
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace subdromos::net {
+/** @brief Unencoded key/value pairs. Encoding is handled by SubsonicSession::build_url(). */
+using QueryParams = std::vector<std::pair<std::string, std::string>>;
+
+/**
+ * @brief Percent-encodes all characters except those unreserved in RFC 3986.
+ * @param value String to encode.
+ * @return The encoded string.
+ */
+std::string url_encode(const std::string &value);
+
+/** @brief Server address and token of a user. Only builds URLs, performs no requests. */
+class SubsonicSession {
+public:
+    /** @brief Creates an empty session. */
+    SubsonicSession() = default;
+    /**
+     * @brief Derives a salted token from the password, which is not kept.
+     * @param url Base URL of the server.
+     * @param user User name.
+     * @param password Password.
+     * @throws std::runtime_error if the password cannot be hashed.
+     */
+    SubsonicSession(std::string url, std::string user, const std::string &password);
+
+    /**
+     * @brief Builds an authenticated URL.
+     * @param endpoint API endpoint, used as is.
+     * @param params Unencoded query parameters.
+     * @return The URL.
+     */
+    std::string build_url(const std::string &endpoint, const QueryParams &params = {}) const;
+
+private:
+    std::string server_url; ///< Base URL, used as is.
+    std::string user; ///< User name.
+    std::string password_hash; ///< MD5 of the password followed by the salt.
+    std::string salt; ///< Random salt of the token.
+    std::string client_name = "subdromos"; ///< Client identifier sent to the server.
+    std::string api_version = "1.16.1"; ///< API version sent to the server.
+};
+
+}

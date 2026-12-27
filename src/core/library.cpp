@@ -1,0 +1,491 @@
+/**
+ * @file
+ * @brief Loading and parsing of the server's library.
+ */
+
+#include "library.hpp"
+#include "collation.hpp"
+#include "state.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <chrono>
+#include <functional>
+#include <mutex>
+#include <optional>
+#include <utility>
+
+namespace subdromos::core {
+namespace {
+constexpr std::size_t albums_per_page = 500; ///< Maximum allowed by the API.
+constexpr std::size_t songs_per_page = 1000; ///< Page size for songs.
+constexpr auto refresh_interval = std::chrono::minutes(5); ///< Delay between two refreshes of a list.
+
+/**
+ * @brief Reads a string without throwing.
+ * @param object JSON object.
+ * @param key Member name.
+ * @return The string or number as text, or an empty string if missing or of another type.
+ */
+std::string text(const nlohmann::json &object, const char *key) {
+    const auto it = object.find(key);
+    if(it == object.end()) return {};
+    if(it->is_string()) return it->get<std::string>();
+    if(it->is_number()) return it->dump();
+    return {};
+}
+
+/**
+ * @brief Reads a number without throwing.
+ * @param object JSON object.
+ * @param key Member name.
+ * @return The value, or 0 if missing or not a number.
+ */
+float number(const nlohmann::json &object, const char *key) {
+    const auto it = object.find(key);
+    return it != object.end() && it->is_number() ? it->get<float>() : 0.0f;
+}
+
+/**
+ * @brief Finds response[outer][inner]. Servers may omit empty lists.
+ * @param response Server response.
+ * @param outer Name of the enclosing object.
+ * @param inner Name of the list.
+ * @return The list, owned by @p response, or nullptr if it is not a list.
+ */
+const nlohmann::json *find_list(const nlohmann::json &response, const char *outer, const char *inner) {
+    const auto object = response.find(outer);
+    if(object == response.end() || !object->is_object()) return nullptr;
+    const auto list = object->find(inner);
+    return list != object->end() && list->is_array() ? &*list : nullptr;
+}
+
+/**
+ * @brief Builds an authenticated URL while holding the session mutex.
+ * @param state Application state.
+ * @param endpoint API endpoint.
+ * @param params Unencoded query parameters.
+ * @return The URL.
+ */
+std::string build_url(AppState &state, const std::string &endpoint, const net::QueryParams &params) {
+    std::lock_guard lock(state.session_mut);
+    return state.session.build_url(endpoint, params);
+}
+
+/**
+ * @brief Queues a callback to run on the main thread. Thread-safe.
+ * @param state Application state.
+ * @param event Callback.
+ */
+void push_event(AppState &state, std::function<void(AppState &)> event) {
+    std::lock_guard lock(state.event_mutex);
+    state.appstate_events.push_back(std::move(event));
+}
+
+/**
+ * @brief Same as number(), truncated to an integer.
+ * @param object JSON object.
+ * @param key Member name.
+ * @return The value, or 0 if missing or not a number.
+ */
+int integer(const nlohmann::json &object, const char *key) { return static_cast<int>(number(object, key)); }
+
+/**
+ * @brief Parses an album.
+ * @param item JSON entry.
+ * @return The album, or std::nullopt if the entry has no identifier.
+ */
+std::optional<Collection> parse_album(const nlohmann::json &item) {
+    if(!item.is_object() || text(item, "id").empty()) return std::nullopt;
+    return Collection{{CollectionKind::Album, text(item, "id")},
+                      text(item, "name"),
+                      text(item, "artist"),
+                      text(item, "coverArt"),
+                      integer(item, "songCount")};
+}
+
+/**
+ * @brief Parses a playlist.
+ * @param item JSON entry.
+ * @return The playlist, or std::nullopt if the entry has no identifier.
+ */
+std::optional<Collection> parse_playlist(const nlohmann::json &item) {
+    if(!item.is_object() || text(item, "id").empty()) return std::nullopt;
+    return Collection{{CollectionKind::Playlist, text(item, "id")},
+                      text(item, "name"),
+                      text(item, "owner"),
+                      text(item, "coverArt"),
+                      integer(item, "songCount")};
+}
+
+/**
+ * @brief Parses an artist.
+ * @param item JSON entry.
+ * @return The artist, or std::nullopt if the entry has no identifier.
+ */
+std::optional<Collection> parse_artist(const nlohmann::json &item) {
+    if(!item.is_object() || text(item, "id").empty()) return std::nullopt;
+    return Collection{{CollectionKind::Artist, text(item, "id")},
+                      text(item, "name"),
+                      {},
+                      text(item, "coverArt"),
+                      integer(item, "albumCount")};
+}
+
+/**
+ * @brief Returns the sort name of a collection.
+ * @param collection The collection.
+ * @return Its name.
+ */
+const std::string &name_of(const Collection &collection) { return collection.name; }
+/**
+ * @brief Returns the sort name of a song.
+ * @param song The song.
+ * @return Its name.
+ */
+const std::string &name_of(const Song &song) { return song.track.title; }
+
+/**
+ * @brief Returns the identifier of a collection.
+ * @param collection The collection.
+ * @return Its identifier.
+ */
+const std::string &id_of(const Collection &collection) { return collection.ref.id; }
+/**
+ * @brief Returns the identifier of a song.
+ * @param song The song.
+ * @return Its identifier.
+ */
+const std::string &id_of(const Song &song) { return song.track.id; }
+
+/**
+ * @brief Sorts collections or songs by name.
+ * @tparam T Item type.
+ * @param items Items to sort in place.
+ */
+template<typename T>
+void sort_alphabetically(std::vector<T> &items) {
+    sort_by_name(items, [](const T &item) -> const std::string & { return name_of(item); });
+}
+
+/**
+ * @brief Parses a song.
+ * @param item JSON entry.
+ * @return The song, or std::nullopt if the entry has no identifier.
+ */
+std::optional<Song> parse_song(const nlohmann::json &item) {
+    if(!item.is_object() || text(item, "id").empty()) return std::nullopt;
+    return Song{
+        {text(item, "id"), text(item, "title"), text(item, "artist"), text(item, "suffix"), text(item, "coverArt"),
+         number(item, "duration")},
+        text(item, "album"),
+        integer(item, "track"),
+        integer(item, "discNumber"),
+    };
+}
+
+/**
+ * @brief Requests a list on a worker thread.
+ *
+ * Reads response[outer][inner] or, if @p group is set, concatenates all
+ * response[outer][group][*][inner] lists.
+ * @tparam T Item type.
+ * @param state Application state.
+ * @param url Request URL.
+ * @param outer Name of the enclosing object. Must have static storage duration.
+ * @param inner Name of the list. Must have static storage duration.
+ * @param parse Converts an entry, invalid entries are skipped.
+ * @param done Called on the main thread with the valid items, the number of items sent by the server
+ * and an error message, empty on success. Not called if the library was reset in the meantime.
+ * @param group Optional intermediate list. Must have static storage duration.
+ */
+template<typename T>
+void fetch_list(AppState &state, std::string url, const char *outer, const char *inner,
+                std::optional<T> (*parse)(const nlohmann::json &),
+                std::function<void(AppState &, std::vector<T>, std::size_t, const std::string &)> done,
+                const char *group = nullptr) {
+    state.threadpool.enqueue([&state, url = std::move(url), outer, inner, group, parse, done = std::move(done),
+                              generation = state.library.generation](net::SubsonicClient &client) {
+        std::string error;
+        std::vector<T> items;
+        std::size_t received = 0;
+
+        if(const std::optional<nlohmann::json> response = client.request(url, error)) {
+            const auto add = [&](const nlohmann::json &list) {
+                received += list.size();
+                for(const nlohmann::json &item : list) {
+                    if(std::optional<T> parsed = parse(item)) items.push_back(std::move(*parsed));
+                }
+            };
+            if(const nlohmann::json *list = find_list(*response, outer, group ? group : inner)) {
+                if(!group) {
+                    add(*list);
+                } else {
+                    for(const nlohmann::json &entry : *list) {
+                        if(!entry.is_object()) continue;
+                        const auto content = entry.find(inner);
+                        if(content != entry.end() && content->is_array()) add(*content);
+                    }
+                }
+            }
+        }
+
+        push_event(state, [generation, done, error, received, items = std::move(items)](AppState &app) mutable {
+            if(app.library.generation != generation) return;
+            done(app, std::move(items), received, error);
+        });
+    });
+}
+
+/**
+ * @brief Tells whether a list must be loaded or refreshed.
+ * @tparam T Item type.
+ * @param list List to check.
+ * @return true if a request should be sent.
+ */
+template<typename T>
+bool needs_request(const RemoteList<T> &list) {
+    if(list.loading || !list.error.empty()) return false;
+    return !list.complete || std::chrono::steady_clock::now() >= list.next_refresh;
+}
+
+/**
+ * @brief Ends a load or a refresh, successful or not.
+ * @tparam T Item type.
+ * @param list List to reset for the next refresh.
+ */
+template<typename T>
+void finish_refresh(RemoteList<T> &list) {
+    list.received = {};
+    list.received_ids = {};
+    list.offset = 0;
+    list.next_refresh = std::chrono::steady_clock::now() + refresh_interval;
+}
+
+/**
+ * @brief Requests a page, or the entire list. The items are replaced after the last page.
+ * @tparam T Item type.
+ * @param state Application state.
+ * @param member List of the library to fill.
+ * @param paged Whether further pages must be requested.
+ * @param url Request URL.
+ * @param outer Name of the enclosing object.
+ * @param inner Name of the list.
+ * @param parse Converts an entry.
+ * @param group Optional intermediate list, see fetch_list().
+ */
+template<typename T>
+void fetch_page(AppState &state, RemoteList<T> Library::*member, bool paged, const std::string &url, const char *outer,
+                const char *inner, std::optional<T> (*parse)(const nlohmann::json &), const char *group = nullptr) {
+    (state.library.*member).loading = true;
+
+    fetch_list<T>(
+        state, url, outer, inner, parse,
+        [member, paged](AppState &app, std::vector<T> page, std::size_t received, const std::string &error) {
+            RemoteList<T> &list = app.library.*member;
+            list.loading = false;
+
+            if(!error.empty()) {
+                // A failed refresh is not reported, as the current items are still valid. After a failed
+                // first load, the pages already received are kept for the next attempt.
+                if(list.complete)
+                    finish_refresh(list);
+                else
+                    list.error = error;
+                return;
+            }
+
+            // Items may be received twice if the library changes on the server between two pages.
+            bool any_new = false;
+            for(T &item : page) {
+                if(!list.received_ids.insert(id_of(item)).second) continue;
+                list.received.push_back(std::move(item));
+                any_new = true;
+            }
+            list.offset += received;
+
+            // Servers may limit the page size, so a short page does not mark the end of the list. A page
+            // without new items does: it is either empty or sent by a server that ignores the offset.
+            if(paged && any_new) return;
+
+            sort_alphabetically(list.received);
+            list.items = std::move(list.received);
+            list.complete = true;
+            finish_refresh(list);
+        },
+        group);
+}
+
+/**
+ * @brief Requests the songs of an album or playlist.
+ * @param state Application state.
+ * @param ref Album or playlist.
+ * @param done Completion callback, see fetch_list().
+ */
+void fetch_songs(AppState &state, const CollectionRef &ref,
+                 std::function<void(AppState &, std::vector<Song>, std::size_t, const std::string &)> done) {
+    const bool album = ref.kind == CollectionKind::Album;
+    fetch_list<Song>(state, build_url(state, album ? "getAlbum.view" : "getPlaylist.view", {{"id", ref.id}}),
+                     album ? "album" : "playlist", album ? "song" : "entry", parse_song, std::move(done));
+}
+}
+
+void Library::reset() {
+    const std::uint64_t next_generation = generation + 1;
+    *this = Library{};
+    generation = next_generation;
+}
+
+void update_albums(AppState &state) {
+    const RemoteList<Collection> &albums = state.library.albums;
+    if(!needs_request(albums)) return;
+
+    fetch_page(state, &Library::albums, true,
+               build_url(state, "getAlbumList2.view",
+                         {
+                             {"type", "alphabeticalByName"},
+                             {"size", std::to_string(albums_per_page)},
+                             {"offset", std::to_string(albums.offset)},
+                         }),
+               "albumList2", "album", parse_album);
+}
+
+void update_songs(AppState &state) {
+    const RemoteList<Song> &songs = state.library.songs;
+    if(!needs_request(songs)) return;
+
+    // The API has no endpoint to list songs, but OpenSubsonic requires an empty query to return them all.
+    fetch_page(state, &Library::songs, true,
+               build_url(state, "search3.view",
+                         {
+                             {"query", ""},
+                             {"artistCount", "0"},
+                             {"albumCount", "0"},
+                             {"songCount", std::to_string(songs_per_page)},
+                             {"songOffset", std::to_string(songs.offset)},
+                         }),
+               "searchResult3", "song", parse_song);
+}
+
+void update_artists(AppState &state) {
+    if(!needs_request(state.library.artists)) return;
+
+    // The server groups artists by first letter.
+    fetch_page(state, &Library::artists, false, build_url(state, "getArtists.view", {}), "artists", "artist",
+               parse_artist, "index");
+}
+
+void update_playlists(AppState &state) {
+    if(!needs_request(state.library.playlists)) return;
+
+    fetch_page(state, &Library::playlists, false, build_url(state, "getPlaylists.view", {}), "playlists", "playlist",
+               parse_playlist);
+}
+
+void play_collection(AppState &state, const CollectionRef &ref) {
+    state.library.starting = ref;
+    state.library.play_error.clear();
+
+    fetch_songs(state, ref, [ref](AppState &app, std::vector<Song> songs, std::size_t, const std::string &error) {
+        // Another collection was started in the meantime.
+        if(app.library.starting != ref) return;
+
+        app.library.starting.reset();
+        if(!error.empty()) {
+            app.library.play_error = error;
+        } else if(songs.empty()) {
+            app.library.play_error = "There are no songs in it";
+        } else {
+            play_songs(app, songs, 0);
+        }
+    });
+}
+
+namespace {
+/**
+ * @brief Displays the page of an artist and fetches their albums.
+ * @param state Application state.
+ * @param artist Artist to open.
+ */
+void open_artist(AppState &state, const Collection &artist) {
+    OpenedArtist &opened = state.library.opened_artist;
+    state.current_view = View::Artist;
+    opened.scroll_to_top = true;
+    const bool same = opened.info.ref == artist.ref;
+    if(same && opened.loading) return;
+
+    if(!same) opened.albums.clear();
+    opened.info = artist;
+    opened.loading = true;
+    opened.error.clear();
+
+    fetch_list<Collection>(
+        state, build_url(state, "getArtist.view", {{"id", artist.ref.id}}), "artist", "album", parse_album,
+        [ref = artist.ref](AppState &app, std::vector<Collection> albums, std::size_t, const std::string &error) {
+            OpenedArtist &opened = app.library.opened_artist;
+            // Another page was opened in the meantime.
+            if(opened.info.ref != ref) return;
+
+            opened.loading = false;
+            if(error.empty()) {
+                opened.albums = std::move(albums);
+                sort_alphabetically(opened.albums);
+            } else if(opened.albums.empty()) {
+                opened.error = error;
+            }
+        });
+}
+}
+
+void open_collection(AppState &state, const Collection &collection) {
+    if(collection.ref.kind == CollectionKind::Artist) {
+        state.library.play_error.clear();
+        open_artist(state, collection);
+        return;
+    }
+
+    const bool album = collection.ref.kind == CollectionKind::Album;
+    OpenedCollection Library::*member = album ? &Library::opened_album : &Library::opened_playlist;
+    OpenedCollection &opened = state.library.*member;
+    // The origin is preserved when retrying from the album page itself.
+    if(state.current_view != View::Album) opened.from_artist = state.current_view == View::Artist;
+    state.current_view = album ? View::Album : View::Playlist;
+    state.library.play_error.clear();
+
+    const bool same = opened.info.ref == collection.ref;
+    if(same && opened.loading) return;
+
+    if(!same) opened.songs.clear();
+    opened.info = collection;
+    opened.loading = true;
+    opened.error.clear();
+
+    fetch_songs(
+        state, collection.ref,
+        [member, ref = collection.ref](AppState &app, std::vector<Song> songs, std::size_t, const std::string &error) {
+            OpenedCollection &opened = app.library.*member;
+            // Another page was opened in the meantime.
+            if(opened.info.ref != ref) return;
+
+            opened.loading = false;
+            if(error.empty()) {
+                opened.songs = std::move(songs);
+            } else if(opened.songs.empty()) {
+                opened.error = error;
+            }
+        });
+}
+
+void play_songs(AppState &state, const std::vector<Song> &songs, std::size_t start_index) {
+    if(songs.empty()) return;
+
+    // Cancels any play_collection call still waiting for its response.
+    state.library.starting.reset();
+    state.library.play_error.clear();
+
+    std::vector<audio::Track> tracks;
+    tracks.reserve(songs.size());
+    for(const Song &song : songs) tracks.push_back(song.track);
+    state.music_player.set_queue(std::move(tracks), start_index);
+}
+}
