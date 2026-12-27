@@ -146,11 +146,40 @@ bool icon_button(const core::AppState &state, const char *id, const char *icon, 
     return clicked;
 }
 
-void select_theme(core::AppState &state, bool dark) {
-    if(state.dark_theme == dark) return;
-    state.dark_theme = dark;
-    state.active_theme = dark ? theme::DarkTheme : theme::LightTheme;
+void update_theme(core::AppState &state) {
+    theme::Options options = state.theme_options;
+    options.glass = state.uses_glass();
+    state.active_theme = theme::make_palette(options);
     theme::apply(state.active_theme);
+}
+
+ImVec4 panel_background(const core::AppState &state) {
+    return state.uses_glass() ? ImVec4(0.0f, 0.0f, 0.0f, 0.0f) : state.active_theme.sidebar_bg;
+}
+
+void draw_panel_glass(const core::AppState &state) {
+    if(!state.uses_glass()) return;
+    const ImVec2 min = ImGui::GetWindowPos();
+    const ImVec2 max(min.x + ImGui::GetWindowWidth(), min.y + ImGui::GetWindowHeight());
+    // Opaque enough for the text to remain readable over a cover.
+    state.glass.draw(ImGui::GetWindowDrawList(), min, max, state.active_theme.sidebar_bg, 0.55f, 0.8f);
+}
+
+void reveal_focused_item(core::AppState &state) {
+    if(state.covered_height <= 0.0f || !ImGui::IsItemFocused() || !ImGui::GetIO().NavVisible) return;
+    // Only once per item, so that the page can still be scrolled with the mouse.
+    if(state.revealed_item == ImGui::GetItemID()) return;
+    state.revealed_item = ImGui::GetItemID();
+
+    const float visible_bottom = ImGui::GetWindowPos().y + ImGui::GetWindowHeight() - state.covered_height;
+    const float hidden = ImGui::GetItemRectMax().y - visible_bottom;
+    if(hidden > 0.0f) ImGui::SetScrollY(ImGui::GetScrollY() + hidden);
+}
+
+void select_theme(core::AppState &state, bool dark) {
+    if(state.theme_options.dark == dark) return;
+    state.theme_options.dark = dark;
+    update_theme(state);
     core::save_settings(state, core::default_settings_path());
 }
 

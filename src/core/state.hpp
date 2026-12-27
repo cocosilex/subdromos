@@ -10,6 +10,7 @@
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
 #include "ui/animation.hpp"
+#include "ui/glass.hpp"
 #include "ui/image_cache.hpp"
 #include "ui/lyrics_view.hpp"
 #include "ui/navigation.hpp"
@@ -65,8 +66,11 @@ struct AppState {
     core::Library library; ///< Local copy of the server's library.
     View current_view = View::Login; ///< Displayed page.
 
-    bool dark_theme = true; ///< Whether the dark palette is selected.
-    ui::theme::Palette active_theme = ui::theme::DarkTheme; ///< Colors in use.
+    ui::theme::Options theme_options; ///< Choices of the user, see components::update_theme().
+    ui::theme::Palette active_theme = ui::theme::DarkTheme; ///< Colors in use, derived from theme_options.
+    ui::Glass glass; ///< Liquid glass effect, owned by ui::Window.
+    float covered_height = 0.0f; ///< Bottom part of the page hidden by the player bar, 0 without liquid glass.
+    unsigned int revealed_item = 0; ///< Last item moved out of the covered part, see components::reveal_focused_item().
     bool sidebar_collapsed = false; ///< The sidebar only displays icons.
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
@@ -92,6 +96,12 @@ struct AppState {
      * @param panel Panel to toggle.
      */
     void toggle_side_panel(SidePanel panel) { side_panel = side_panel == panel ? SidePanel::None : panel; }
+
+    /**
+     * @brief Tells whether the panels are made of liquid glass.
+     * @return true if the option is on and the effect is available.
+     */
+    bool uses_glass() const { return theme_options.glass && glass.available(); }
 
     /** @brief Mutes, or restores the previous volume. Does not save the settings. Main thread only. */
     void toggle_mute() {

@@ -76,6 +76,7 @@ void render_card(core::AppState &state, const core::Collection &collection, ImVe
     if(ImGui::InvisibleButton("##Collection", ImVec2(width, height), ImGuiButtonFlags_EnableNav)) {
         core::open_collection(state, collection);
     }
+    reveal_focused_item(state);
     // The card remains hovered while the play button is held, otherwise the button would disappear before
     // the click completes.
     const bool hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenOverlappedByItem |
@@ -272,6 +273,7 @@ bool song_row(core::AppState &state, const core::Song &song, const RowStyle &sty
     const float height = style.cover ? cover_row_height : plain_row_height;
 
     const bool clicked = ImGui::InvisibleButton("##Song", ImVec2(width, height), ImGuiButtonFlags_EnableNav);
+    reveal_focused_item(state);
     if(!ImGui::IsItemVisible()) return clicked;
 
     const bool hovered = ImGui::IsItemHovered();

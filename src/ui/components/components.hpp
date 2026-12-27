@@ -34,7 +34,8 @@ void render_lyrics(core::AppState &state, float width, float height);
 /**
      * @brief Draws the player bar.
      * @param state Application state.
+     * @param width Width of the bar.
      * @param height Height of the bar.
      */
-void render_player(core::AppState &state, float height);
+void render_player(core::AppState &state, float width, float height);
 }

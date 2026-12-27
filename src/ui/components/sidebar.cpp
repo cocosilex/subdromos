@@ -111,7 +111,7 @@ void render_logo(core::AppState &state) {
 void render_sidebar(core::AppState &state, float width, float height) {
     const theme::Palette &theme = state.active_theme;
 
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.sidebar_bg);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, panel_background(state));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 16.0f));
     ImGui::BeginChild("##Sidebar", ImVec2(width, height), ImGuiChildFlags_AlwaysUseWindowPadding,
                       ImGuiWindowFlags_NoScrollbar);
@@ -120,6 +120,7 @@ void render_sidebar(core::AppState &state, float width, float height) {
     const ImVec2 pos = ImGui::GetWindowPos();
     const ImVec2 size = ImGui::GetWindowSize();
     ImDrawList *draw = ImGui::GetWindowDrawList();
+    draw_panel_glass(state);
     draw->AddLine(ImVec2(pos.x + size.x - 1.0f, pos.y), ImVec2(pos.x + size.x - 1.0f, pos.y + size.y),
                   ImGui::GetColorU32(theme.delimiter));
 
@@ -132,9 +133,9 @@ void render_sidebar(core::AppState &state, float width, float height) {
 
     // Items aligned to the bottom of the sidebar.
     ImGui::SetCursorPosY(size.y - 16.0f - item_height * 2.0f - 4.0f);
-    if(nav_item(state, state.dark_theme ? icons::Sun : icons::Moon, state.dark_theme ? "Light theme" : "Dark theme",
-                false)) {
-        select_theme(state, !state.dark_theme);
+    if(nav_item(state, state.theme_options.dark ? icons::Sun : icons::Moon,
+                state.theme_options.dark ? "Light theme" : "Dark theme", false)) {
+        select_theme(state, !state.theme_options.dark);
     }
     nav_view(state, icons::Settings, "Settings", core::View::Settings);
 

@@ -112,12 +112,13 @@ void render_title(core::AppState &state) {
 void render_queue(core::AppState &state, float width, float height) {
     const theme::Palette &theme = state.active_theme;
 
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.sidebar_bg);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, panel_background(state));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 16.0f));
     ImGui::BeginChild("##Queue", ImVec2(width, height), ImGuiChildFlags_AlwaysUseWindowPadding);
 
     const ImVec2 pos = ImGui::GetWindowPos();
     const ImVec2 size = ImGui::GetWindowSize();
+    draw_panel_glass(state);
     ImGui::GetWindowDrawList()->AddLine(pos, ImVec2(pos.x, pos.y + size.y), ImGui::GetColorU32(theme.delimiter));
 
     render_title(state);

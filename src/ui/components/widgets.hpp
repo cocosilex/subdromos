@@ -112,6 +112,33 @@ void draw_text_ellipsis(ImVec2 pos, float max_width, float size, ImU32 color, co
 bool icon_button(const core::AppState &state, const char *id, const char *icon, float size, float icon_size);
 
 /**
+     * @brief Derives the colors from AppState::theme_options and applies them. Must be called after changing them.
+     * Does not save the settings.
+     * @param state Application state.
+     */
+void update_theme(core::AppState &state);
+
+/**
+     * @brief Returns the background color of the child window of a panel.
+     * @param state Application state.
+     * @return The color, transparent if draw_panel_glass() draws the background.
+     */
+ImVec4 panel_background(const core::AppState &state);
+
+/**
+     * @brief Blurs what is behind the current window and covers it with a translucent gradient, if the liquid glass
+     * option is on. Must be called before drawing anything else in it.
+     * @param state Application state.
+     */
+void draw_panel_glass(const core::AppState &state);
+
+/**
+     * @brief Scrolls the page if the last item was just selected with the keyboard and is behind the player bar.
+     * @param state Application state.
+     */
+void reveal_focused_item(core::AppState &state);
+
+/**
      * @brief Selects the dark or light theme, applies it and saves the settings.
      * @param state Application state.
      * @param dark Theme to use.

@@ -209,14 +209,14 @@ void render_volume(core::AppState &state, ImVec2 bar, float bar_width, float hei
 }
 }
 
-void render_player(core::AppState &state, float height) {
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, state.active_theme.sidebar_bg);
+void render_player(core::AppState &state, float width, float height) {
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, panel_background(state));
     // Excluded from keyboard navigation, as all its controls have a shortcut.
-    ImGui::BeginChild("##PlayerBar", ImVec2(0.0f, height), ImGuiChildFlags_None,
+    ImGui::BeginChild("##PlayerBar", ImVec2(width, height), ImGuiChildFlags_None,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNav);
 
     const ImVec2 bar = ImGui::GetWindowPos();
-    const float width = ImGui::GetWindowWidth();
+    draw_panel_glass(state);
     ImGui::GetWindowDrawList()->AddLine(bar, ImVec2(bar.x + width, bar.y),
                                         ImGui::GetColorU32(state.active_theme.delimiter));
 

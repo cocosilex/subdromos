@@ -5,6 +5,7 @@
 #pragma once
 
 #include "imgui.h"
+#include <optional>
 #include <stdint.h>
 
 namespace subdromos::ui::theme {
@@ -111,6 +112,22 @@ inline constexpr Palette LightTheme = {
     .error = color_from_hex(0xdc2626)
 };
 // clang-format on
+
+/** @brief Choices from which a palette is derived. */
+struct Options {
+    bool dark = true; ///< Dark or light theme.
+    std::optional<ImVec4> accent; ///< Accent color, the original one if not set.
+    std::optional<ImVec4> tint; ///< Color of the backgrounds, the original one if not set. Its brightness is ignored.
+    bool glass = false; ///< Panels made of liquid glass, if available.
+};
+
+/**
+ * @brief Derives a palette from the user's choices. The brightness of the colors is adjusted where necessary, so that
+ * the text remains readable with any choice.
+ * @param options Choices.
+ * @return The palette.
+ */
+Palette make_palette(const Options &options);
 
 /**
  * @brief Copies a palette into the global ImGui style. Must be called whenever the palette changes.

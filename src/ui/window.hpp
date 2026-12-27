@@ -52,6 +52,9 @@ private:
     FallbackFonts fallback_fonts_; ///< Referenced by the ImGui context, which ~Window destroys first.
     Spring sidebar_expansion_; ///< From 0 when the sidebar is collapsed to 1 when expanded.
     Spring side_opening_; ///< From 0 when the side panel is hidden to 1 when fully visible.
+    std::string backdrop_cover_; ///< Cover shown behind liquid glass.
+    std::string previous_backdrop_cover_; ///< Cover it replaces, until it has completely appeared.
+    float backdrop_opacity_ = 0.0f; ///< Opacity of backdrop_cover_, from 0 to 1.
     core::SidePanel side_shown_ = core::SidePanel::None; ///< Panel being drawn, including while it slides out.
 
     /**
@@ -59,6 +62,13 @@ private:
      * @param state Application state.
      */
     void animate_panels(const core::AppState &state);
+
+    /**
+     * @brief Draws the background seen through liquid glass: the blurred cover of the current track, or a gradient of
+     * the accent color.
+     * @param state Application state.
+     */
+    void render_backdrop(core::AppState &state);
 
     /**
      * @brief Loads the fonts and applies the active palette.

@@ -27,6 +27,7 @@
 #include "ui/theme.hpp"
 #include "ui/views/views.hpp"
 #include "ui/components/components.hpp"
+#include "ui/components/widgets.hpp"
 
 namespace subdromos::ui {
 namespace {
@@ -87,6 +88,7 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
     ImGui_ImplSDL3_InitForOpenGL(window_, gl_context_);
     ImGui_ImplOpenGL3_Init("#version 330 core");
 
+    state.glass.create();
     setup_imgui_theme(state);
     sidebar_expansion_.value = state.sidebar_collapsed ? 0.0f : 1.0f; // Not animated at startup
 
@@ -98,6 +100,7 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
 Window::~Window() {
     // The textures must be released before the OpenGL context is destroyed.
     state_.images.shutdown();
+    state_.glass.destroy();
     delete_texture(state_.logo);
     state_.logo = {};
 
@@ -136,6 +139,38 @@ void Window::animate_panels(const core::AppState &state) {
     }
 }
 
+void Window::render_backdrop(core::AppState &state) {
+    const theme::Palette &theme = state.active_theme;
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+    const ImVec2 min = ImGui::GetWindowPos();
+    const ImVec2 max(min.x + ImGui::GetWindowWidth(), min.y + ImGui::GetWindowHeight());
+    const auto accent = [&](float opacity) {
+        return ImGui::GetColorU32(ImVec4(theme.accent.x, theme.accent.y, theme.accent.z, opacity));
+    };
+    draw->AddRectFilledMultiColor(min, max, accent(0.30f), accent(0.04f), accent(0.22f), accent(0.10f));
+
+    const std::optional<audio::Track> track = state.music_player.current_track();
+    const std::string cover = track ? track->cover_art : std::string();
+    if(cover != backdrop_cover_) {
+        previous_backdrop_cover_ = backdrop_opacity_ > 0.5f ? backdrop_cover_ : previous_backdrop_cover_;
+        backdrop_cover_ = cover;
+        backdrop_opacity_ = 0.0f;
+    }
+    if(backdrop_opacity_ < 0.99f) {
+        components::draw_blurred_cover(state, previous_backdrop_cover_, min, max,
+                                       backdrop_cover_.empty() ? 1.0f - backdrop_opacity_ : 1.0f);
+    }
+    // Without a cover, the previous one fades out.
+    if(components::draw_blurred_cover(state, backdrop_cover_, min, max, backdrop_opacity_) || backdrop_cover_.empty()) {
+        backdrop_opacity_ += (1.0f - backdrop_opacity_) * (1.0f - std::exp(-3.0f * ImGui::GetIO().DeltaTime));
+    }
+
+    // Keeps the text of the page readable.
+    ImVec4 shade = theme.root_bg;
+    shade.w = state.theme_options.dark ? 0.68f : 0.74f;
+    draw->AddRectFilled(min, max, ImGui::GetColorU32(shade));
+}
+
 void Window::render_ui(core::AppState &state) {
     if(state.current_view == core::View::Login) {
         // The main interface appears without animation after logging in.
@@ -170,24 +205,30 @@ void Window::render_ui(core::AppState &state) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 
     if(ImGui::Begin("##RootCanvas", nullptr, root_flags)) {
+        // With liquid glass, the page continues behind the player bar.
+        const bool glass = state.uses_glass();
         const float player_bar_height = 92.0f;
-        const float content_height = -player_bar_height;
         const float side_width = 280.0f;
+        const ImVec2 size = ImGui::GetWindowSize();
+        const float panel_height = std::max(size.y - player_bar_height, 1.0f);
+        state.covered_height = glass ? player_bar_height : 0.0f;
+
         // The side panel keeps its width and slides in from the edge, which avoids laying out its text again.
         const float side_visible = std::round(side_width * side_opening_.value);
-        const float content_width = -side_visible; // Leaves room for the side panel, 0 fills the window
         const float sidebar_width = std::round(
             components::sidebar_collapsed_width +
             (components::sidebar_expanded_width - components::sidebar_collapsed_width) * sidebar_expansion_.value);
 
-        components::render_sidebar(state, sidebar_width, content_height);
+        if(glass) render_backdrop(state);
+        ImGui::SetCursorPos(ImVec2(0.0f, 0.0f));
+        components::render_sidebar(state, sidebar_width, panel_height);
 
-        ImGui::SameLine();
-
+        ImGui::SetCursorPos(ImVec2(sidebar_width, 0.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(32.0f, 28.0f));
         // Each view has its own child window, which preserves its scroll position.
         const std::string content_id = "##Content" + std::to_string(static_cast<int>(state.current_view));
-        ImGui::BeginChild(content_id.c_str(), ImVec2(content_width, content_height),
+        ImGui::BeginChild(content_id.c_str(),
+                          ImVec2(std::max(size.x - sidebar_width - side_visible, 1.0f), glass ? size.y : panel_height),
                           ImGuiChildFlags_AlwaysUseWindowPadding);
         // A new page is focused, so that the arrows work immediately.
         if(ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
@@ -207,18 +248,21 @@ void Window::render_ui(core::AppState &state) {
             case core::View::Playlist: views::render_playlist(state); break;
             case core::View::Settings: views::render_settings(state); break;
         }
+        // Lets the end of the page scroll above the player bar.
+        if(state.covered_height > 0.0f) ImGui::Dummy(ImVec2(0.0f, state.covered_height));
         ImGui::PopStyleVar();
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
         // The page may have logged out.
         if(side_visible > 0.0f && state.current_view != core::View::Login) {
-            ImGui::SameLine();
-            if(side_shown_ == core::SidePanel::Queue) components::render_queue(state, side_width, content_height);
-            if(side_shown_ == core::SidePanel::Lyrics) components::render_lyrics(state, side_width, content_height);
+            ImGui::SetCursorPos(ImVec2(size.x - side_visible, 0.0f));
+            if(side_shown_ == core::SidePanel::Queue) components::render_queue(state, side_width, panel_height);
+            if(side_shown_ == core::SidePanel::Lyrics) components::render_lyrics(state, side_width, panel_height);
         }
 
-        components::render_player(state, player_bar_height);
+        ImGui::SetCursorPos(ImVec2(0.0f, size.y - player_bar_height));
+        components::render_player(state, size.x, player_bar_height);
     }
     ImGui::End();
 
@@ -266,7 +310,7 @@ void Window::setup_imgui_theme(core::AppState &state) {
     state.fonts.icons = io.Fonts->AddFontFromMemoryCompressedTTF(
         font_lucide_compressed_data, static_cast<int>(font_lucide_compressed_size), theme::text_normal_size, &config);
 
-    theme::apply(state.active_theme);
+    components::update_theme(state);
 }
 
 }
