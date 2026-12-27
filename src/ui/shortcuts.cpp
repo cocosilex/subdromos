@@ -101,7 +101,11 @@ bool handle_plain(core::AppState &state, const SDL_KeyboardEvent &key) {
 }
 
 bool handle_shortcut(core::AppState &state, const SDL_Event &event) {
-    // The volume is saved once the key is released, not on every repetition.
+    if(event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
+        window.toggle_fullscreen();
+    }
+    
+    // The volume is saved once the key is released.
     if(event.type == SDL_EVENT_KEY_UP && state.volume_unsaved &&
        (event.key.key == SDLK_UP || event.key.key == SDLK_DOWN)) {
         state.volume_unsaved = false;

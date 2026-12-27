@@ -50,14 +50,12 @@ int main() {
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
                 if(subdromos::ui::handle_shortcut(state, event)) continue;
+
                 ImGui_ImplSDL3_ProcessEvent(&event);
                 if(event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                     running = false;
                 }
 
-                if(event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
-                    window.toggle_fullscreen();
-                }
             }
 
             window.prepare_frame();
