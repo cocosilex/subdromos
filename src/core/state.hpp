@@ -12,9 +12,12 @@
 #include "ui/image_cache.hpp"
 #include "ui/theme.hpp"
 
+#include <filesystem>
 #include <functional>
+#include <iostream>
 #include <mutex>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace subdromos::core {
@@ -58,7 +61,10 @@ struct AppState {
     std::mutex event_mutex; ///< Guards appstate_events.
     std::vector<std::function<void(AppState &)>> appstate_events; ///< Callbacks to run on the main thread.
 
-    /** @brief Returns to the login page and discards the session, queue, images and library. */
+    /**
+     * @brief Returns to the login page, discards the session, queue, images and library, and deletes the
+     * saved credentials. Main thread only.
+     */
     void logout() {
         current_view = View::Login;
         music_player.clear_queue();
@@ -68,6 +74,11 @@ struct AppState {
         }
         images.clear();
         library.reset();
+        error_message.clear();
+
+        std::error_code code;
+        std::filesystem::remove(default_credentials_path(), code);
+        if(code) std::cerr << "[WARN] Cannot delete the saved credentials: " << code.message() << "\n";
     }
 
     std::string error_message; ///< Error shown on the login page.

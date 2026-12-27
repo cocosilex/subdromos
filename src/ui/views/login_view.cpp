@@ -63,10 +63,8 @@ void render_login(core::AppState &state) {
         const float tile = 52.0f;
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const ImVec2 tile_min(pos.x + (width - tile) * 0.5f, pos.y);
-        ImGui::GetWindowDrawList()->AddRectFilled(tile_min, ImVec2(tile_min.x + tile, tile_min.y + tile),
-                                                  ImGui::GetColorU32(theme.accent), 14.0f);
-        components::draw_icon(state, icons::Disc, ImVec2(tile_min.x + tile * 0.5f, tile_min.y + tile * 0.5f), 30.0f,
-                              ImGui::GetColorU32(theme.on_accent));
+        ImGui::GetWindowDrawList()->AddImage(state.logo.texture, tile_min,
+                                             ImVec2(tile_min.x + tile, tile_min.y + tile));
         ImGui::Dummy(ImVec2(width, tile + 4.0f));
 
         const auto centered = [&](const char *text, float size, const ImVec4 &color) {

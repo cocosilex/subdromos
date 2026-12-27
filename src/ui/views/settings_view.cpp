@@ -93,6 +93,22 @@ void render_link(core::AppState &state, const Credit &credit) {
 }
 
 /**
+ * @brief Draws the account section, with the log out button.
+ * @param state Application state.
+ */
+void render_account(core::AppState &state) {
+    const theme::Palette &theme = state.active_theme;
+
+    ImGui::PushFont(nullptr, theme::text_large_size);
+    ImGui::TextColored(theme.text_important, "Account");
+    ImGui::PopFont();
+
+    ImGui::PushStyleColor(ImGuiCol_Text, theme.on_accent);
+    if(ImGui::Button("Log out")) state.logout();
+    ImGui::PopStyleColor();
+}
+
+/**
  * @brief Draws the info section.
  * @param state Application state.
  */
@@ -121,6 +137,8 @@ void render_info(core::AppState &state) {
 void render_settings(core::AppState &state) {
     components::page_title(state, "Settings");
     ImGui::Dummy(ImVec2(0.0f, 4.0f));
+    render_account(state);
+    ImGui::Dummy(ImVec2(0.0f, 16.0f));
     render_info(state);
 }
 
