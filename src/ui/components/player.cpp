@@ -150,7 +150,7 @@ void render_queue_button(core::AppState &state, ImVec2 bar, float bar_width, flo
                                                   8.0f);
     }
     ImGui::SetCursorScreenPos(pos);
-    if(icon_button(state, "##ToggleQueue", icons::ListMusic, button, 18.0f)) {
+    if(icon_button(state, "##ToggleQueue", icons::ListVideo, button, 18.0f)) {
         state.queue_open = !state.queue_open;
     }
     item_tooltip("Queue");
