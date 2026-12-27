@@ -12,6 +12,7 @@
 
 #include "core/credentials.hpp"
 #include "net/subsonic_auth.hpp"
+#include "ui/shortcuts.hpp"
 #include "ui/window.hpp"
 #include "core/settings.hpp"
 #include "core/state.hpp"
@@ -48,6 +49,7 @@ int main() {
 
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
+                if(subdromos::ui::handle_shortcut(state, event)) continue;
                 ImGui_ImplSDL3_ProcessEvent(&event);
                 if(event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                     running = false;

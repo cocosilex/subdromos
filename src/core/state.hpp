@@ -10,6 +10,7 @@
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
 #include "ui/image_cache.hpp"
+#include "ui/navigation.hpp"
 #include "ui/theme.hpp"
 
 #include <filesystem>
@@ -55,13 +56,23 @@ struct AppState {
     ui::Image logo; ///< Application icon texture, owned by ui::Window.
 
     // State of the player bar controls.
+    ui::Panel requested_panel = ui::Panel::None; ///< Panel to focus in this frame, see ui/navigation.hpp.
+    ui::Panel focused_panel = ui::Panel::None; ///< Last focused panel.
     bool queue_open = false; ///< The queue panel is shown.
     bool seeking = false; ///< The seek slider is being dragged.
     float seek_target = 0.0f; ///< Position of the seek slider, from 0 to 1.
     float volume_before_mute = 1.0f; ///< Volume restored when unmuting.
+    bool volume_unsaved = false; ///< The volume was changed with a key that is still held.
 
     std::mutex event_mutex; ///< Guards appstate_events.
     std::vector<std::function<void(AppState &)>> appstate_events; ///< Callbacks to run on the main thread.
+
+    /** @brief Mutes, or restores the previous volume. Does not save the settings. Main thread only. */
+    void toggle_mute() {
+        const float volume = music_player.volume();
+        if(volume > 0.0f) volume_before_mute = volume;
+        music_player.set_volume(volume > 0.0f ? 0.0f : volume_before_mute);
+    }
 
     /**
      * @brief Returns to the login page, discards the session, queue, images and library, and deletes the

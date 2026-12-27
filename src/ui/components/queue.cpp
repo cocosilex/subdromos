@@ -121,10 +121,11 @@ void render_queue(core::AppState &state, float width, float height) {
     ImGui::GetWindowDrawList()->AddLine(pos, ImVec2(pos.x, pos.y + size.y), ImGui::GetColorU32(theme.delimiter));
 
     render_title(state);
+    update_panel_focus(state, Panel::Queue, true);
 
     // The list scrolls on its own, below the title.
     const bool appearing = ImGui::IsWindowAppearing();
-    ImGui::BeginChild("##QueueTracks");
+    ImGui::BeginChild("##QueueTracks", ImVec2(0.0f, 0.0f), ImGuiChildFlags_NavFlattened);
     const std::size_t count = state.music_player.queue_size();
     const std::size_t current = state.music_player.queue_position();
 

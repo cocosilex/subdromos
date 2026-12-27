@@ -79,6 +79,7 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.IniFilename = nullptr;
 
     ImGui_ImplSDL3_InitForOpenGL(window_, gl_context_);
@@ -156,6 +157,9 @@ void Window::render_ui(core::AppState &state) {
         const std::string content_id = "##Content" + std::to_string(static_cast<int>(state.current_view));
         ImGui::BeginChild(content_id.c_str(), ImVec2(content_width, content_height),
                           ImGuiChildFlags_AlwaysUseWindowPadding);
+        // A new page is focused, so that the arrows work immediately.
+        if(ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
+        update_panel_focus(state, Panel::Content, false);
         // Applied inside the child only, otherwise EndChild would leave a gap above the player bar.
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 8.0f));
         switch(state.current_view) {

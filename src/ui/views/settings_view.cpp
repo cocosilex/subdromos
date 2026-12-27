@@ -6,6 +6,7 @@
 #include "core/state.hpp"
 #include "ui/components/library_widgets.hpp"
 #include "ui/components/widgets.hpp"
+#include "ui/shortcuts.hpp"
 #include "ui/theme.hpp"
 #include "ui/views/views.hpp"
 
@@ -109,6 +110,24 @@ void render_account(core::AppState &state) {
 }
 
 /**
+ * @brief Draws the list of keyboard shortcuts.
+ * @param state Application state.
+ */
+void render_shortcuts(const core::AppState &state) {
+    const theme::Palette &theme = state.active_theme;
+
+    ImGui::PushFont(nullptr, theme::text_large_size);
+    ImGui::TextColored(theme.text_important, "Keyboard shortcuts");
+    ImGui::PopFont();
+
+    for(const ShortcutHelp &shortcut : shortcut_help) {
+        ImGui::TextColored(theme.text_normal, "%s", shortcut.keys);
+        ImGui::SameLine(220.0f);
+        ImGui::TextColored(theme.text_muted, "%s", shortcut.action);
+    }
+}
+
+/**
  * @brief Draws the info section.
  * @param state Application state.
  */
@@ -138,6 +157,8 @@ void render_settings(core::AppState &state) {
     components::page_title(state, "Settings");
     ImGui::Dummy(ImVec2(0.0f, 4.0f));
     render_account(state);
+    ImGui::Dummy(ImVec2(0.0f, 16.0f));
+    render_shortcuts(state);
     ImGui::Dummy(ImVec2(0.0f, 16.0f));
     render_info(state);
 }

@@ -150,6 +150,8 @@ add_executable(${PROJECT_NAME}
     src/net/subsonic_session.cpp
     
     src/ui/window.cpp
+    src/ui/shortcuts.cpp
+    src/ui/navigation.cpp
     src/ui/theme.cpp
     src/ui/image_cache.cpp
     src/ui/app_icon.cpp

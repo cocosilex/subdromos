@@ -186,13 +186,8 @@ void render_volume(core::AppState &state, ImVec2 bar, float bar_width, float hei
     const char *icon = volume <= 0.0f ? icons::VolumeMuted : volume < 0.5f ? icons::VolumeLow : icons::VolumeHigh;
     ImGui::SetCursorScreenPos(ImVec2(x, center_y - button * 0.5f));
     if(icon_button(state, "##Mute", icon, button, 18.0f)) {
-        if(volume > 0.0f) {
-            state.volume_before_mute = volume;
-            volume = 0.0f;
-        } else {
-            volume = state.volume_before_mute;
-        }
-        state.music_player.set_volume(volume);
+        state.toggle_mute();
+        volume = state.music_player.volume();
         core::save_settings(state, core::default_settings_path());
     }
 
@@ -209,8 +204,9 @@ void render_volume(core::AppState &state, ImVec2 bar, float bar_width, float hei
 
 void render_player(core::AppState &state, float height) {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, state.active_theme.sidebar_bg);
+    // Excluded from keyboard navigation, as all its controls have a shortcut.
     ImGui::BeginChild("##PlayerBar", ImVec2(0.0f, height), ImGuiChildFlags_None,
-                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNav);
 
     const ImVec2 bar = ImGui::GetWindowPos();
     const float width = ImGui::GetWindowWidth();

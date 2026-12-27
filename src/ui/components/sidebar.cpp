@@ -26,6 +26,8 @@ bool nav_item(core::AppState &state, const char *icon, const char *label, bool s
     const ImVec2 pos = ImGui::GetCursorScreenPos();
     const ImVec2 size(ImGui::GetContentRegionAvail().x, item_height);
 
+    // Tab selects the entry of the current page. Exactly one entry is selected on every page.
+    if(selected) update_panel_focus(state, Panel::Sidebar, true);
     const bool clicked = ImGui::InvisibleButton(label, size, ImGuiButtonFlags_EnableNav);
     const bool hovered = ImGui::IsItemHovered();
     ImDrawList *draw = ImGui::GetWindowDrawList();
