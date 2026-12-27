@@ -499,37 +499,48 @@ void shuffle_songs(AppState &state, std::vector<Song> songs) {
     play_songs(state, songs);
 }
 
-void shuffle_opened_artist(AppState &state) {
+void play_opened_artist(AppState &state, bool shuffled) {
     const OpenedArtist &artist = state.library.opened_artist;
     if(artist.albums.empty()) return;
 
     /** @brief Songs received so far. Only accessed by the callbacks, which all run on the main thread. */
     struct Pending {
-        std::vector<Song> songs; ///< Songs of the albums received.
+        std::vector<std::vector<Song>> albums; ///< Songs of each album, as responses may arrive in any order.
         std::size_t remaining; ///< Number of albums still loading.
         std::string error; ///< Error of the last album that failed.
     };
-    const auto pending = std::make_shared<Pending>(Pending{{}, artist.albums.size(), {}});
+    const std::size_t count = artist.albums.size();
+    const auto pending = std::make_shared<Pending>(Pending{std::vector<std::vector<Song>>(count), count, {}});
 
     const CollectionRef ref = artist.info.ref;
     state.library.starting = ref;
     state.library.play_error.clear();
 
+    state.library.starting_shuffled = shuffled;
+
     // The API has no endpoint returning all songs of an artist.
-    for(const Collection &album : artist.albums) {
-        fetch_songs(state, album.ref,
-                    [ref, pending](AppState &app, std::vector<Song> songs, std::size_t, const std::string &error) {
+    for(std::size_t i = 0; i < count; ++i) {
+        fetch_songs(state, artist.albums[i].ref,
+                    [ref, pending, shuffled, i](AppState &app, std::vector<Song> received, std::size_t,
+                                                const std::string &error) {
                         if(!error.empty()) pending->error = error;
-                        std::move(songs.begin(), songs.end(), std::back_inserter(pending->songs));
+                        pending->albums[i] = std::move(received);
                         // Another collection may have been started in the meantime.
                         if(--pending->remaining > 0 || app.library.starting != ref) return;
 
+                        std::vector<Song> songs;
+                        for(std::vector<Song> &album : pending->albums) {
+                            std::move(album.begin(), album.end(), std::back_inserter(songs));
+                        }
+
                         app.library.starting.reset();
-                        if(!pending->songs.empty()) {
-                            shuffle_songs(app, std::move(pending->songs));
-                        } else {
+                        if(songs.empty()) {
                             app.library.play_error =
                                 pending->error.empty() ? "There are no songs in it" : pending->error;
+                        } else if(shuffled) {
+                            shuffle_songs(app, std::move(songs));
+                        } else {
+                            play_songs(app, songs);
                         }
                     });
     }

@@ -147,11 +147,37 @@ void render_back_button(core::AppState &state, const char *label, core::View vie
 }
 
 /**
+ * @brief Draws the round play button of a page header.
+ * @param state Application state.
+ * @param pos Top left corner on screen.
+ * @param size Diameter.
+ * @param loading Displays a spinner.
+ * @return true when clicked.
+ */
+bool play_button(core::AppState &state, ImVec2 pos, float size, bool loading) {
+    const theme::Palette &theme = state.active_theme;
+    ImGui::SetCursorScreenPos(pos);
+    const bool clicked = ImGui::InvisibleButton("##PlayCollection", ImVec2(size, size), ImGuiButtonFlags_EnableNav);
+    const ImVec4 &background = ImGui::IsItemActive()    ? theme.accent_active
+                               : ImGui::IsItemHovered() ? theme.accent_hover
+                                                        : theme.accent;
+    const ImVec2 center(pos.x + size * 0.5f, pos.y + size * 0.5f);
+    const ImU32 color = ImGui::GetColorU32(theme.on_accent);
+    ImGui::GetWindowDrawList()->AddCircleFilled(center, size * 0.5f, ImGui::GetColorU32(background));
+    if(loading) {
+        draw_spinner(state, center, 18.0f, color);
+    } else {
+        draw_play_symbol(center, color);
+    }
+    return clicked;
+}
+
+/**
  * @brief Draws the round shuffle button of a page header.
  * @param state Application state.
  * @param pos Top left corner on screen.
  * @param size Diameter.
- * @param loading Displays a spinner and ignores clicks.
+ * @param loading Displays a spinner.
  * @return true when clicked.
  */
 bool shuffle_button(core::AppState &state, ImVec2 pos, float size, bool loading) {
@@ -169,16 +195,16 @@ bool shuffle_button(core::AppState &state, ImVec2 pos, float size, bool loading)
     } else {
         draw_icon(state, icons::Shuffle, center, 18.0f, color);
     }
-    return clicked && !loading;
+    return clicked;
 }
 
 /**
- * @brief Draws the header of a collection page. The play and shuffle buttons are omitted when @p songs is
- * empty, except for an artist with albums, which only has the shuffle button.
+ * @brief Draws the header of a collection page. The play and shuffle buttons are omitted when there is
+ * nothing to play: no @p songs or, for an artist, no albums.
  * @param state Application state.
  * @param info Collection.
  * @param summary Line below the name and author.
- * @param songs Songs started by the play button.
+ * @param songs Songs started by the buttons. Unused for an artist, whose songs are fetched when needed.
  */
 void render_header(core::AppState &state, const core::Collection &info, const std::string &summary,
                    const std::vector<core::Song> &songs) {
@@ -197,26 +223,23 @@ void render_header(core::AppState &state, const core::Collection &info, const st
     draw_text_ellipsis(ImVec2(text_x, pos.y + (info.author.empty() ? 44.0f : 68.0f)), text_width,
                        theme::text_small_size, ImGui::GetColorU32(theme.text_muted), summary.c_str());
 
-    const float size = 44.0f;
-    if(!songs.empty()) {
-        ImGui::SetCursorScreenPos(ImVec2(text_x, pos.y + cover - size));
-        if(ImGui::InvisibleButton("##PlayCollection", ImVec2(size, size), ImGuiButtonFlags_EnableNav)) {
-            core::play_songs(state, songs);
-        }
-        const ImVec4 &background = ImGui::IsItemActive()    ? theme.accent_active
-                                   : ImGui::IsItemHovered() ? theme.accent_hover
-                                                            : theme.accent;
-        const ImVec2 center(text_x + size * 0.5f, pos.y + cover - size * 0.5f);
-        ImGui::GetWindowDrawList()->AddCircleFilled(center, size * 0.5f, ImGui::GetColorU32(background));
-        draw_play_symbol(center, ImGui::GetColorU32(theme.on_accent));
+    const bool artist = is_artist(info);
+    if(artist ? !state.library.opened_artist.albums.empty() : !songs.empty()) {
+        const float size = 44.0f;
+        const ImVec2 play_pos(text_x, pos.y + cover - size);
+        const bool loading = artist && state.library.starting == info.ref;
+        const bool shuffling = loading && state.library.starting_shuffled;
 
-        if(shuffle_button(state, ImVec2(text_x + size + 12.0f, pos.y + cover - size), size, false)) {
-            core::shuffle_songs(state, songs);
-        }
-    } else if(is_artist(info) && !state.library.opened_artist.albums.empty()) {
-        const bool loading = state.library.starting == info.ref;
-        if(shuffle_button(state, ImVec2(text_x, pos.y + cover - size), size, loading)) {
-            core::shuffle_opened_artist(state);
+        const bool play = play_button(state, play_pos, size, loading && !shuffling);
+        const bool shuffle = shuffle_button(state, ImVec2(play_pos.x + size + 12.0f, play_pos.y), size, shuffling);
+        if((play || shuffle) && !loading) {
+            if(artist) {
+                core::play_opened_artist(state, shuffle);
+            } else if(shuffle) {
+                core::shuffle_songs(state, songs);
+            } else {
+                core::play_songs(state, songs);
+            }
         }
     }
 

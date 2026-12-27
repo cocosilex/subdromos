@@ -102,6 +102,7 @@ struct Library {
     OpenedArtist opened_artist; ///< Shown by View::Artist.
 
     std::optional<CollectionRef> starting; ///< Collection to play once its songs are received.
+    bool starting_shuffled = false; ///< The artist in starting will be shuffled. Unused for other kinds.
     std::string play_error; ///< Why the last play_collection() call failed.
 
     std::uint64_t generation = 0; ///< Incremented on reset to discard outdated responses.
@@ -168,10 +169,11 @@ void play_songs(AppState &state, const std::vector<Song> &songs, std::optional<s
 void shuffle_songs(AppState &state, std::vector<Song> songs);
 
 /**
- * @brief Fetches the songs of all albums of the opened artist, then plays them in random order. Albums that
+ * @brief Fetches the songs of all albums of the opened artist, then replaces the queue with them. Albums that
  * cannot be loaded are skipped. Library::starting refers to the artist in the meantime, and a later call to
  * this function or play_collection() takes precedence. Main thread only.
  * @param state Application state.
+ * @param shuffled Plays the songs in random order, instead of album after album as displayed.
  */
-void shuffle_opened_artist(AppState &state);
+void play_opened_artist(AppState &state, bool shuffled);
 }
