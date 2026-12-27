@@ -14,7 +14,7 @@ namespace {
 constexpr float item_height = 40.0f; ///< Height of a navigation item.
 
 /**
- * @brief Draws a sidebar entry.
+ * @brief Draws a sidebar entry. The label becomes a tooltip while the sidebar is collapsed.
  * @param state Application state.
  * @param icon Icon glyph.
  * @param label Text, also used as identifier.
@@ -39,6 +39,10 @@ bool nav_item(core::AppState &state, const char *icon, const char *label, bool s
     const float center_y = pos.y + size.y * 0.5f;
     draw_icon(state, icon, ImVec2(pos.x + 22.0f, center_y), 18.0f,
               ImGui::GetColorU32(selected ? theme.accent : theme.text_normal));
+    if(state.sidebar_collapsed) {
+        item_tooltip(label);
+        return clicked;
+    }
     draw->AddText(ImVec2(pos.x + 42.0f, center_y - ImGui::GetFontSize() * 0.5f),
                   ImGui::GetColorU32(selected || hovered ? theme.text_important : theme.text_normal), label);
     return clicked;
@@ -62,10 +66,37 @@ void nav_view(core::AppState &state, const char *icon, const char *label, core::
         state.current_view = view;
     }
 }
+
+/**
+ * @brief Draws the logo and application name, which collapse or expand the sidebar when clicked.
+ * @param state Application state.
+ */
+void render_logo(core::AppState &state) {
+    const theme::Palette &theme = state.active_theme;
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float tile = 32.0f;
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+
+    const bool collapsed = state.sidebar_collapsed; // The width only changes on the next frame
+    if(ImGui::InvisibleButton("##Logo", ImVec2(ImGui::GetContentRegionAvail().x, tile), ImGuiButtonFlags_EnableNav)) {
+        state.sidebar_collapsed = !state.sidebar_collapsed;
+        core::save_settings(state, core::default_settings_path());
+    }
+    if(ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    item_tooltip(collapsed ? "Expand sidebar" : "Collapse sidebar");
+
+    draw->AddImage(state.logo.texture, ImVec2(pos.x + 6.0f, pos.y), ImVec2(pos.x + 6.0f + tile, pos.y + tile));
+    if(!collapsed) {
+        draw->AddText(ImGui::GetFont(), theme::text_large_size,
+                      ImVec2(pos.x + 6.0f + tile + 10.0f, pos.y + (tile - theme::text_large_size) * 0.5f),
+                      ImGui::GetColorU32(theme.text_important), "subdromos");
+    }
+    ImGui::Dummy(ImVec2(0.0f, 12.0f));
+}
 }
 
 void render_sidebar(core::AppState &state, float height) {
-    const float sidebar_width = 220.0f;
+    const float sidebar_width = state.sidebar_collapsed ? 68.0f : 220.0f;
     const theme::Palette &theme = state.active_theme;
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.sidebar_bg);
@@ -79,14 +110,7 @@ void render_sidebar(core::AppState &state, float height) {
     draw->AddLine(ImVec2(pos.x + size.x - 1.0f, pos.y), ImVec2(pos.x + size.x - 1.0f, pos.y + size.y),
                   ImGui::GetColorU32(theme.delimiter));
 
-    // Logo
-    const ImVec2 logo = ImGui::GetCursorScreenPos();
-    const float tile = 32.0f;
-    draw->AddImage(state.logo.texture, ImVec2(logo.x + 6.0f, logo.y), ImVec2(logo.x + 6.0f + tile, logo.y + tile));
-    draw->AddText(ImGui::GetFont(), theme::text_large_size,
-                  ImVec2(logo.x + 6.0f + tile + 10.0f, logo.y + (tile - theme::text_large_size) * 0.5f),
-                  ImGui::GetColorU32(theme.text_important), "subdromos");
-    ImGui::Dummy(ImVec2(0.0f, tile + 16.0f));
+    render_logo(state);
 
     nav_view(state, icons::Disc, "Albums", core::View::Albums);
     nav_view(state, icons::User, "Artists", core::View::Artists);

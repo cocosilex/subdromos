@@ -122,6 +122,14 @@ bool icon_button(const core::AppState &state, const char *id, const char *icon, 
     return clicked;
 }
 
+void item_tooltip(const char *text) {
+    // Set explicitly, as the windows of the main page change the padding and rounding.
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 6.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+    ImGui::SetItemTooltip("%s", text);
+    ImGui::PopStyleVar(2);
+}
+
 bool slim_slider(const core::AppState &state, const char *id, float &value, float width) {
     const float height = 16.0f; // Larger than the visible track, to make it easier to grab
     const float thickness = 4.0f;

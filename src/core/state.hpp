@@ -49,6 +49,7 @@ struct AppState {
 
     bool dark_theme = true; ///< Whether the dark palette is selected.
     ui::theme::Palette active_theme = ui::theme::DarkTheme; ///< Colors in use.
+    bool sidebar_collapsed = false; ///< The sidebar only displays icons.
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
     ui::Image logo; ///< Application icon texture, owned by ui::Window.

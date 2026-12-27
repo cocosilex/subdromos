@@ -51,6 +51,9 @@ void load_settings(AppState &state, const std::filesystem::path &path) {
         state.active_theme = state.dark_theme ? ui::theme::DarkTheme : ui::theme::LightTheme;
     }
 
+    const auto collapsed = data.find("sidebar_collapsed");
+    if(collapsed != data.end() && collapsed->is_boolean()) state.sidebar_collapsed = collapsed->get<bool>();
+
     state.music_player.set_volume(read_volume(data, "volume", state.music_player.volume()));
     state.volume_before_mute = read_volume(data, "volume_before_mute", state.volume_before_mute);
 }
@@ -58,6 +61,7 @@ void load_settings(AppState &state, const std::filesystem::path &path) {
 bool save_settings(const AppState &state, const std::filesystem::path &path) {
     const nlohmann::json data = {
         {"theme", state.dark_theme ? "dark" : "light"},
+        {"sidebar_collapsed", state.sidebar_collapsed},
         {"volume", state.music_player.volume()},
         {"volume_before_mute", state.volume_before_mute},
     };

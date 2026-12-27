@@ -92,6 +92,12 @@ void draw_text_ellipsis(ImVec2 pos, float max_width, float size, ImU32 color, co
 bool icon_button(const core::AppState &state, const char *id, const char *icon, float size, float icon_size);
 
 /**
+     * @brief Shows a tooltip while the last item is hovered.
+     * @param text Null-terminated string.
+     */
+void item_tooltip(const char *text);
+
+/**
      * @brief Draws a thin slider.
      *
      * Its release can be detected with ImGui::IsItemDeactivated() immediately afterwards.

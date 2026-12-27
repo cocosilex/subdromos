@@ -8,7 +8,7 @@
 
 namespace subdromos::ui::components {
 /**
-     * @brief Draws the navigation sidebar and theme toggle.
+     * @brief Draws the navigation sidebar and theme toggle. Clicking the logo reduces it to icons.
      * @param state Application state.
      * @param height Child window height, negative values leave room below.
      */
