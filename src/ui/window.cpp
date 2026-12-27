@@ -47,7 +47,7 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
     // Lets the desktop environment associate the window with the application.
     SDL_SetAppMetadata("subdromos", nullptr, "subdromos");
 
-    if(!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO)) {
+    if(!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init error: ") + SDL_GetError());
     }
 
@@ -194,6 +194,7 @@ void Window::render_ui(core::AppState &state) {
 
 void Window::render_frame() {
     ImGui::Render();
+    fallback_fonts_.release_after_use();
 
     ImGuiIO &io = ImGui::GetIO();
     int fb_w = static_cast<int>(io.DisplaySize.x * io.DisplayFramebufferScale.x);

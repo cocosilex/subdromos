@@ -179,6 +179,20 @@ FallbackFonts::Mapping FallbackFonts::map_file(const char *path) {
     return mapping;
 }
 
+void FallbackFonts::release_pages() {
+    // The mappings are read-only, so that the system reads the pages from the file again if needed. Each access
+    // loads the surrounding pages too, which would otherwise add up to a large part of the file.
+    for(const Mapping &mapping : mappings) {
+        madvise(mapping.data, mapping.size, MADV_DONTNEED);
+    }
+}
+
+void FallbackFonts::release_after_use() {
+    // New glyphs leave the texture waiting for an update.
+    const ImTextureData *atlas = ImGui::GetIO().Fonts->TexData;
+    if(atlas && atlas->Status != ImTextureStatus_OK) release_pages();
+}
+
 void FallbackFonts::merge_into(ImFont *font) {
     stbtt_fontinfo main_font;
     if(!open_font(main_font, font->Sources[0]->FontData, static_cast<int>(font->Sources[0]->FontNo))) return;
@@ -234,6 +248,7 @@ void FallbackFonts::merge_into(ImFont *font) {
             break;
         }
     }
+    release_pages();
 }
 
 }

@@ -35,6 +35,13 @@ public:
      */
     void merge_into(ImFont *font);
 
+    /**
+     * @brief Removes the font files from memory if glyphs were read during the frame. They are in the atlas from
+     * then on, and the files are read again when others are needed.
+     * Must be called on each frame, after ImGui::Render() and before the backend uploads the atlas.
+     */
+    void release_after_use();
+
 private:
     /** @brief A memory-mapped file. */
     struct Mapping {
@@ -50,6 +57,9 @@ private:
      * @return The mapping, empty on failure.
      */
     Mapping map_file(const char *path);
+
+    /** @brief Removes the pages of all mapped files from memory. The mappings remain valid. */
+    void release_pages();
 };
 
 }
