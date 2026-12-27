@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./assets/icons/subdromos-icon.svg" alt="" width="80" height="80">
+
 <h1>subdromos</h1>
 
 ### Lightweight OpenSubsonic / Navidrome client
