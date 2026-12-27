@@ -27,6 +27,21 @@ struct Image {
 };
 
 /**
+ * @brief Uploads an image to a new texture. Requires the OpenGL context, main thread only.
+ * @param pixels RGBA data.
+ * @param width In pixels.
+ * @param height In pixels.
+ * @return The texture handle, released by the caller with delete_texture().
+ */
+ImTextureID create_texture(const unsigned char *pixels, int width, int height);
+
+/**
+ * @brief Deletes the texture of an image, if any. Requires the OpenGL context, main thread only.
+ * @param image Image to release.
+ */
+void delete_texture(const Image &image);
+
+/**
  * @brief LRU cache of cover art, stored as OpenGL textures.
  *
  * The limit applies to memory. Must be used from the main thread only.

@@ -30,6 +30,7 @@ All code must be documented with Doxygen comments.
 - List every new `.cpp` in `CMakeLists.txt`.
 - Keep FetchContent dependencies pinned. To update one, change both its commit and hash.
 - Run `assets/icons/subset.py` after adding an icon to `ui/icons.hpp`.
+- Run `assets/icons/render.sh` after changing `assets/icons/subdromos-icon.svg`.
 
 ## Threading
 

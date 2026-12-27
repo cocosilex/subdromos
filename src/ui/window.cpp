@@ -10,8 +10,10 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_video.h>
 #include <cassert>
+#include <iostream>
 #include <stdexcept>
 #include <string>
 
@@ -19,12 +21,32 @@
 #include "lucide.hpp"
 #include "plus_jakarta_sans.hpp"
 #include "window.hpp"
+#include "ui/app_icon.hpp"
 #include "ui/theme.hpp"
 #include "ui/views/views.hpp"
 #include "ui/components/components.hpp"
 
 namespace subdromos::ui {
+namespace {
+/**
+ * @brief Sets the icon of the window. Failures are logged, as some platforms do not support it.
+ * @param window Window to decorate.
+ */
+void set_window_icon(SDL_Window *window) {
+    const app_icon::Pixels pixels = app_icon::window_icon();
+    SDL_Surface *icon = SDL_CreateSurfaceFrom(app_icon::window_size, app_icon::window_size, SDL_PIXELFORMAT_RGBA32,
+                                              pixels.get(), app_icon::window_size * 4);
+    if(!icon || !SDL_SetWindowIcon(window, icon)) {
+        std::cerr << "[WARN] Cannot set the window icon: " << SDL_GetError() << "\n";
+    }
+    SDL_DestroySurface(icon);
+}
+}
+
 Window::Window(const std::string &title, int width, int height, core::AppState &state) : state_(state) {
+    // Lets the desktop environment associate the window with the application.
+    SDL_SetAppMetadata("subdromos", nullptr, "subdromos");
+
     if(!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init error: ") + SDL_GetError());
     }
@@ -41,6 +63,7 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
         throw std::runtime_error(std::string("SDL_CreateWindow Error: ") + SDL_GetError());
     }
 
+    set_window_icon(window_);
     SDL_SetWindowMinimumSize(window_, 800, 500);
     SDL_SetWindowPosition(window_, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
@@ -62,11 +85,17 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
     ImGui_ImplOpenGL3_Init("#version 330 core");
 
     setup_imgui_theme(state);
+
+    const app_icon::Pixels logo = app_icon::logo();
+    state.logo = {create_texture(logo.get(), app_icon::logo_size, app_icon::logo_size), app_icon::logo_size,
+                  app_icon::logo_size};
 }
 
 Window::~Window() {
     // The textures must be released before the OpenGL context is destroyed.
     state_.images.shutdown();
+    delete_texture(state_.logo);
+    state_.logo = {};
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();

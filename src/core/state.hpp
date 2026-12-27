@@ -48,6 +48,7 @@ struct AppState {
     ui::theme::Palette active_theme = ui::theme::DarkTheme; ///< Colors in use.
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
+    ui::Image logo; ///< Application icon texture, owned by ui::Window.
 
     // State of the player bar controls.
     bool seeking = false; ///< The seek slider is being dragged.

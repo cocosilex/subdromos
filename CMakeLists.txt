@@ -119,6 +119,19 @@ endfunction()
 embed_font(plus_jakarta_sans "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/PlusJakartaSans-Regular.ttf")
 embed_font(lucide "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/lucide-subset.ttf")
 
+# Embeds the application icon into build/generated/app_icon_<size>.hpp, which defines app_icon_<size>_png.
+foreach(size 64 256)
+    set(png "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/subdromos-icon-${size}.png")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${png}")
+    file(READ "${png}" bytes HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${bytes}")
+    file(CONFIGURE
+        OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/app_icon_${size}.hpp"
+        CONTENT "inline constexpr unsigned char app_icon_${size}_png[] = {@bytes@};\n"
+        @ONLY
+    )
+endforeach()
+
 add_executable(${PROJECT_NAME}
     src/main.cpp
     
@@ -139,6 +152,7 @@ add_executable(${PROJECT_NAME}
     src/ui/window.cpp
     src/ui/theme.cpp
     src/ui/image_cache.cpp
+    src/ui/app_icon.cpp
     src/ui/fallback_fonts.cpp
     src/ui/components/sidebar.cpp
     src/ui/components/player.cpp

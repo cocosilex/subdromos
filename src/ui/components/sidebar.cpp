@@ -82,10 +82,7 @@ void render_sidebar(core::AppState &state, float height) {
     // Logo
     const ImVec2 logo = ImGui::GetCursorScreenPos();
     const float tile = 32.0f;
-    draw->AddRectFilled(ImVec2(logo.x + 6.0f, logo.y), ImVec2(logo.x + 6.0f + tile, logo.y + tile),
-                        ImGui::GetColorU32(theme.accent), 8.0f);
-    draw_icon(state, icons::Disc, ImVec2(logo.x + 6.0f + tile * 0.5f, logo.y + tile * 0.5f), 20.0f,
-              ImGui::GetColorU32(theme.on_accent));
+    draw->AddImage(state.logo.texture, ImVec2(logo.x + 6.0f, logo.y), ImVec2(logo.x + 6.0f + tile, logo.y + tile));
     draw->AddText(ImGui::GetFont(), theme::text_large_size,
                   ImVec2(logo.x + 6.0f + tile + 10.0f, logo.y + (tile - theme::text_large_size) * 0.5f),
                   ImGui::GetColorU32(theme.text_important), "subdromos");

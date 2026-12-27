@@ -28,24 +28,14 @@ int size_for(float pixels) {
     if(pixels <= 320.0f) return 320;
     return 640;
 }
+}
 
-/**
- * @brief Deletes the texture of an image, if any.
- * @param image Image to release.
- */
 void delete_texture(const Image &image) {
     if(image.texture == ImTextureID_Invalid) return;
     const GLuint texture = static_cast<GLuint>(image.texture);
     glDeleteTextures(1, &texture);
 }
 
-/**
- * @brief Uploads an image to a new texture. Requires the OpenGL context.
- * @param pixels RGBA data.
- * @param width In pixels.
- * @param height In pixels.
- * @return The texture handle.
- */
 ImTextureID create_texture(const unsigned char *pixels, int width, int height) {
     GLuint texture = 0;
     glGenTextures(1, &texture);
@@ -57,7 +47,6 @@ ImTextureID create_texture(const unsigned char *pixels, int width, int height) {
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     return static_cast<ImTextureID>(texture);
-}
 }
 
 const Image *ImageCache::get(core::AppState &state, const std::string &cover_art, float pixels) {
