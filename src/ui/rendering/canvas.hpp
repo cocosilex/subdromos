@@ -4,6 +4,11 @@
  */
 #pragma once
 
+#include <deque>
+#include <vector>
+
+#include "ui/rendering/frame_diff.hpp"
+
 namespace subdromos::ui {
 /**
  * @brief Image of the window that is kept between frames, so that only the parts that change are drawn again. The
@@ -28,8 +33,12 @@ public:
      * @return true if the image still holds the last frame, false if everything must be drawn.
      */
     bool prepare(int width, int height);
-    /** @brief Copies the image to the window, to which the next drawing commands apply. */
-    void present();
+    /**
+     * @brief Copies the image to the window, to which the next drawing commands apply. Must be called once before each
+     * swap. If EGL tells which frame the buffer of the window holds, only the parts that changed since are copied.
+     * @param changes Regions that differ from the last frame presented.
+     */
+    void present(const std::vector<Region> &changes);
     /** @brief Releases the OpenGL objects. Has no effect if there are none. */
     void destroy();
 
@@ -38,6 +47,7 @@ private:
     unsigned int texture_ = 0; ///< Content of the image.
     int width_ = 0; ///< Width in pixels.
     int height_ = 0; ///< Height in pixels.
+    std::deque<std::vector<Region>> history_; ///< Changes of the last frames, starting with the most recent one.
     bool failed_ = false; ///< Framebuffers are not supported.
 };
 }

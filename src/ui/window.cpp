@@ -344,7 +344,7 @@ void Window::render_frame() {
         render_region(data, region, changes.glass, ImGui::GetStyle().Colors[ImGuiCol_WindowBg]);
         pixels += static_cast<double>(region.right - region.left) * (region.bottom - region.top);
     }
-    canvas_.present();
+    canvas_.present(changes.regions);
     redraw::record_frame(pixels / std::max(static_cast<double>(frame.right) * frame.bottom, 1.0));
     swap_buffers();
     limit_frame_rate();
