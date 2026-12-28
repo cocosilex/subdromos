@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=subdromos
+Type=Application
+Terminal=false
+Exec=subdromos
+Comment=Lightweight Navidrome / OpenSubsonic client
+Categories=Audio;Music;Player;

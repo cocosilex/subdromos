@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.cocosilex.subdromos</id>
+  
+  <name>subdromos</name>
+  <summary>Lightweight Navidrome / OpenSubsonic client</summary>
+  
+  <metadata_license>CC-BY-4.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  
+  <description>
+    <p>
+      very good desc.
+    </p>
+  </description>
+  
+  <launchable type="desktop-id">subdromos.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://screenshot</image>
+    </screenshot>
+    <screenshot>
+      <image>https://addscreenshot1</image>
+    </screenshot>
+    <screenshot>
+      <image>https://addscreenshot2</image>
+    </screenshot>
+  </screenshots>
+</component>
