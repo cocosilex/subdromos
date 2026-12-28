@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuilds lucide-subset.ttf with the icons listed in src/ui/icons.hpp.
+"""Rebuilds lucide-subset.ttf with the icons listed in src/ui/style/icons.hpp.
 
 Needs fonttools. lucide.ttf is in the font/ folder of the lucide-static npm package.
 Usage: assets/icons/subset.py path/to/lucide.ttf
@@ -12,7 +12,7 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 
 here = Path(__file__).resolve().parent
-header = (here / "../../src/ui/icons.hpp").read_text()
+header = (here / "../../src/ui/style/icons.hpp").read_text()
 codepoints = [int(code, 16) for code in re.findall(r'"\\u([0-9A-Fa-f]{4})"', header)]
 
 font = TTFont(sys.argv[1])

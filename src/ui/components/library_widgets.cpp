@@ -5,8 +5,8 @@
 
 #include "ui/components/library_widgets.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
-#include "ui/theme.hpp"
+#include "ui/style/icons.hpp"
+#include "ui/style/theme.hpp"
 
 #include "imgui.h"
 

@@ -3,7 +3,7 @@
  * @brief Application of a palette to the ImGui style.
  */
 
-#include "theme.hpp"
+#include "ui/style/theme.hpp"
 
 #include <algorithm>
 #include <cmath>

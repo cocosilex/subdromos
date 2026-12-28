@@ -79,16 +79,6 @@ std::string build_url(AppState &state, const std::string &endpoint, const net::Q
 }
 
 /**
- * @brief Queues a callback to run on the main thread. Thread-safe.
- * @param state Application state.
- * @param event Callback.
- */
-void push_event(AppState &state, std::function<void(AppState &)> event) {
-    std::lock_guard lock(state.event_mutex);
-    state.appstate_events.push_back(std::move(event));
-}
-
-/**
  * @brief Same as number(), truncated to an integer.
  * @param object JSON object.
  * @param key Member name.

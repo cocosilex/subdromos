@@ -11,6 +11,7 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_surface.h>
+#include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
 #include <algorithm>
 #include <cassert>
@@ -18,19 +19,28 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "core/state.hpp"
 #include "lucide.hpp"
 #include "plus_jakarta_sans.hpp"
 #include "window.hpp"
-#include "ui/app_icon.hpp"
-#include "ui/theme.hpp"
+#include "ui/style/app_icon.hpp"
+#include "ui/rendering/redraw.hpp"
+#include "ui/style/theme.hpp"
 #include "ui/views/views.hpp"
 #include "ui/components/components.hpp"
 #include "ui/components/widgets.hpp"
 
 namespace subdromos::ui {
 namespace {
+constexpr float default_refresh_rate = 60.0f; ///< In hertz, used if the display does not report its own.
+/** @brief Highest frame rate relative to the refresh rate. Above 1, so that the limit does not interfere with vsync. */
+constexpr float frame_rate_margin = 1.1f;
+/** @brief Duration of a swap that timed out. On Wayland, SDL waits 50 ms for the display to ask for a frame. */
+constexpr Uint64 stalled_swap = 45 * SDL_NS_PER_MS;
+
 /**
  * @brief Sets the icon of the window. Failures are logged, as some platforms do not support it.
  * @param window Window to decorate.
@@ -54,6 +64,8 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
         throw std::runtime_error(std::string("SDL_Init error: ") + SDL_GetError());
     }
 
+    redraw::start();
+
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -76,7 +88,9 @@ Window::Window(const std::string &title, int width, int height, core::AppState &
     }
 
     SDL_GL_MakeCurrent(window_, gl_context_);
-    SDL_GL_SetSwapInterval(1);
+    if(!SDL_GL_SetSwapInterval(1)) {
+        std::cerr << "[WARN] Vsync is not available: " << SDL_GetError() << "\n";
+    }
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -101,6 +115,7 @@ Window::~Window() {
     // The textures must be released before the OpenGL context is destroyed.
     state_.images.shutdown();
     state_.glass.destroy();
+    canvas_.destroy();
     delete_texture(state_.logo);
     state_.logo = {};
 
@@ -114,6 +129,7 @@ Window::~Window() {
     if(window_) {
         SDL_DestroyWindow(window_);
     }
+    redraw::stop();
     SDL_Quit();
 }
 
@@ -121,12 +137,16 @@ void Window::prepare_frame() {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+
+    // Holding a button may scroll or repeat an action without sending events.
+    if(ImGui::IsAnyMouseDown()) redraw::request_frame();
+    if(ImGui::GetIO().WantTextInput) redraw::request_frame(0.1); // Blinking cursor
 }
 
 void Window::animate_panels(const core::AppState &state) {
     const float speed = 22.0f; // About a quarter of a second
     const float precision = 0.002f; // Less than a pixel
-    const float seconds = std::min(ImGui::GetIO().DeltaTime, 0.05f); // A slow frame must not cause a jump
+    const float seconds = animation_seconds();
 
     const bool open = state.side_panel != core::SidePanel::None;
     sidebar_expansion_.update(state.sidebar_collapsed ? 0.0f : 1.0f, speed, seconds, precision);
@@ -156,13 +176,14 @@ void Window::render_backdrop(core::AppState &state) {
         backdrop_cover_ = cover;
         backdrop_opacity_ = 0.0f;
     }
+    if(backdrop_cover_.empty() && previous_backdrop_cover_.empty()) backdrop_opacity_ = 1.0f; // Nothing to fade
     if(backdrop_opacity_ < 0.99f) {
         components::draw_blurred_cover(state, previous_backdrop_cover_, min, max,
                                        backdrop_cover_.empty() ? 1.0f - backdrop_opacity_ : 1.0f);
     }
     // Without a cover, the previous one fades out.
     if(components::draw_blurred_cover(state, backdrop_cover_, min, max, backdrop_opacity_) || backdrop_cover_.empty()) {
-        backdrop_opacity_ += (1.0f - backdrop_opacity_) * (1.0f - std::exp(-3.0f * ImGui::GetIO().DeltaTime));
+        backdrop_opacity_ = approach(backdrop_opacity_, 1.0f, 3.0f);
     }
 
     // Keeps the text of the page readable.
@@ -269,22 +290,77 @@ void Window::render_ui(core::AppState &state) {
     ImGui::PopStyleVar(4);
 }
 
+bool Window::is_reported_hidden() const {
+    // The first frames are always drawn, as some desktop environments consider a window hidden until it has content.
+    return ImGui::GetFrameCount() > 10 &&
+           (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED | SDL_WINDOW_HIDDEN)) != 0;
+}
+
+void Window::swap_buffers() {
+    const Uint64 start = SDL_GetTicksNS();
+    SDL_GL_SwapWindow(window_);
+    const bool slow = SDL_GetTicksNS() - start >= stalled_swap;
+    slow_swaps_ = slow ? slow_swaps_ + 1 : 0;
+
+    // A single slow swap may have another cause. The first fast one shows that the window is visible again.
+    const char *driver = SDL_GetCurrentVideoDriver();
+    display_stalled_ = slow_swaps_ >= 2 && driver && std::string_view(driver) == "wayland";
+}
+
 void Window::render_frame() {
+    if(is_reported_hidden()) {
+        // The interface is still processed, as the pages request the rest of the lists being loaded.
+        ImGui::EndFrame();
+        return;
+    }
+
     ImGui::Render();
     fallback_fonts_.release_after_use();
 
-    ImGuiIO &io = ImGui::GetIO();
-    int fb_w = static_cast<int>(io.DisplaySize.x * io.DisplayFramebufferScale.x);
-    int fb_h = static_cast<int>(io.DisplaySize.y * io.DisplayFramebufferScale.y);
+    // Textures are only updated by rendering. Their content is not part of the comparison.
+    bool textures_ready = true;
+    if(const ImVector<ImTextureData *> *textures = ImGui::GetDrawData()->Textures) {
+        for(const ImTextureData *texture : *textures) {
+            textures_ready = textures_ready && texture->Status == ImTextureStatus_OK;
+        }
+    }
+    ImDrawData &data = *ImGui::GetDrawData();
+    const Region frame = frame_region(data);
+    FrameChanges changes = frame_diff_.update(data); // Always called, as it remembers the frame
+    const auto draw_everything = [&] {
+        changes.regions = {frame};
+        std::fill(changes.glass.begin(), changes.glass.end(), true);
+    };
+    if(!textures_ready) draw_everything();
+    if(changes.regions.empty()) {
+        redraw::record_frame(0.0);
+        limit_frame_rate();
+        return;
+    }
 
-    glViewport(0, 0, fb_w, fb_h);
+    if(!canvas_.prepare(frame.right, frame.bottom)) draw_everything();
+    double pixels = 0.0;
+    for(const Region &region : changes.regions) {
+        render_region(data, region, changes.glass, ImGui::GetStyle().Colors[ImGuiCol_WindowBg]);
+        pixels += static_cast<double>(region.right - region.left) * (region.bottom - region.top);
+    }
+    canvas_.present();
+    redraw::record_frame(pixels / std::max(static_cast<double>(frame.right) * frame.bottom, 1.0));
+    swap_buffers();
+    limit_frame_rate();
+}
 
-    const ImVec4 &background = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
-    glClearColor(background.x, background.y, background.z, background.w);
-    glClear(GL_COLOR_BUFFER_BIT);
+void Window::limit_frame_rate() {
+    // Checked on every frame, as the window may move to another display. Drivers may also ignore vsync without
+    // reporting an error, so the result of SDL_GL_SetSwapInterval is not sufficient.
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+    const float refresh_rate = mode && mode->refresh_rate > 0.0f ? mode->refresh_rate : default_refresh_rate;
+    const Uint64 shortest_frame =
+        static_cast<Uint64>(static_cast<double>(SDL_NS_PER_SECOND) / (refresh_rate * frame_rate_margin));
 
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-    SDL_GL_SwapWindow(window_);
+    const Uint64 elapsed = SDL_GetTicksNS() - last_frame_end_;
+    if(elapsed < shortest_frame) SDL_DelayNS(shortest_frame - elapsed);
+    last_frame_end_ = SDL_GetTicksNS();
 }
 
 void Window::toggle_fullscreen() {

@@ -65,8 +65,7 @@ void login(core::AppState &state) {
     state.threadpool.enqueue([&state, session = std::move(candidate_session)](net::SubsonicClient &client) {
         const bool ok = client.ping(session.build_url("ping.view"));
 
-        std::lock_guard lock(state.event_mutex);
-        state.appstate_events.push_back([ok, session](core::AppState &app) {
+        core::push_event(state, [ok, session](core::AppState &app) {
             app.is_authenticating = false;
 
             if(!ok) {

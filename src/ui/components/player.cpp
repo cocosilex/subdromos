@@ -7,9 +7,11 @@
 #include "imgui.h"
 #include "ui/components/components.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
+#include "ui/style/icons.hpp"
+#include "ui/rendering/redraw.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <string>
 
@@ -87,6 +89,25 @@ void render_play_button(core::AppState &state, float size) {
 }
 
 /**
+ * @brief Requests a frame for the next visible change of the timeline: its slider moves by whole pixels, and the elapsed
+ * time by whole seconds.
+ * @param position Playback position in seconds.
+ * @param duration Length of the track in seconds.
+ * @param width Width of the slider.
+ */
+void request_timeline_frame(float position, float duration, float width) {
+    if(duration <= 0.0f || width <= 0.0f) return;
+    const float seconds_per_pixel = duration / width;
+    const float next_pixel = (std::floor(position / seconds_per_pixel + 0.5f) + 0.5f) * seconds_per_pixel;
+    const float next_second = std::floor(position) + 1.0f;
+    // The slider of a short track may lag slightly, to limit the number of frames.
+    const float delay = std::min(std::max(next_pixel - position, 0.25f), next_second - position);
+    // The position advances in steps, one for each period of the audio device. Without a margin, the frame could be
+    // prepared just before the step that changes it, and another one would be needed.
+    redraw::request_frame(delay + 0.03f);
+}
+
+/**
  * @brief Draws the seek slider with elapsed and total time.
  * @param state Application state.
  * @param pos Top left corner.
@@ -105,7 +126,11 @@ void render_timeline(core::AppState &state, ImVec2 pos, float width) {
     if(state.seeking) {
         progress = state.seek_target;
     } else if(duration > 0.0f) {
-        progress = state.music_player.position() / duration;
+        const float position = state.music_player.position();
+        progress = position / duration;
+        if(state.music_player.state() == audio::State::Playing) {
+            request_timeline_frame(position, duration, width - time_width * 2.0f);
+        }
     }
 
     ImGui::SetCursorScreenPos(ImVec2(pos.x + time_width, pos.y));

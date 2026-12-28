@@ -13,7 +13,7 @@ namespace subdromos::ui::theme {
 /** @brief Fonts loaded by the window. */
 struct Fonts {
     ImFont *regular = nullptr; ///< Text font.
-    ImFont *icons = nullptr; ///< Icon font, see ui/icons.hpp.
+    ImFont *icons = nullptr; ///< Icon font, see ui/style/icons.hpp.
 };
 
 /**

@@ -7,7 +7,8 @@
 #include "core/library.hpp"
 #include "ui/components/components.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
+#include "ui/style/icons.hpp"
+#include "ui/rendering/redraw.hpp"
 
 #include <algorithm>
 #include <cfloat>
@@ -40,17 +41,6 @@ std::size_t current_line(const core::Lyrics &lyrics, float position) {
                                        [](float time, const core::LyricsLine &line) { return time < line.start; });
     if(next == lyrics.lines.begin()) return no_line;
     return static_cast<std::size_t>(std::distance(lyrics.lines.begin(), next)) - 1;
-}
-
-/**
- * @brief Moves a value towards a target, at a speed that does not depend on the frame rate.
- * @param value Current value.
- * @param target Final value.
- * @param speed Higher is faster.
- * @return The new value.
- */
-float approach(float value, float target, float speed) {
-    return value + (target - value) * (1.0f - std::exp(-speed * ImGui::GetIO().DeltaTime));
 }
 
 /**
@@ -88,25 +78,26 @@ void draw_soft_text(ImVec2 pos, float size, ImVec4 color, const std::string &tex
 
     const auto copy = [&](float x, float y, float opacity) {
         const ImU32 shade = ImGui::GetColorU32(ImVec4(color.x, color.y, color.z, opacity));
-        draw->AddText(ImGui::GetFont(), font_size, ImVec2(base.x + x, base.y + y), shade, text.c_str(), nullptr,
-                      wrap_width);
+        const int first = draw->VtxBuffer.Size;
+        draw->AddText(ImGui::GetFont(), font_size, base, shade, text.c_str(), nullptr, wrap_width);
+        // Moved afterwards, as ImGui rounds the position of the text.
+        transform_vertices(first, ImVec2(0.0f, 0.0f), ImVec2(x, y), 1.0f);
     };
     if(blur < 0.3f) {
         copy(0.0f, 0.0f, color.w);
     } else {
-        constexpr int reach = 2;
-        const auto weight = [&](int x, int y) {
-            return std::exp(-static_cast<float>(x * x + y * y) / (2.0f * blur * blur));
-        };
-        float total = 0.0f;
-        for(int y = -reach; y <= reach; ++y) {
-            for(int x = -reach; x <= reach; ++x) total += weight(x, y);
-        }
-        for(int y = -reach; y <= reach; ++y) {
-            for(int x = -reach; x <= reach; ++x) {
+        // Between two pixels, the texture filter averages them. A copy placed there has the effect of two copies, at 1
+        // and 2 pixels from the center, so that 9 copies are enough instead of 25.
+        const float near = std::exp(-1.0f / (2.0f * blur * blur)), far = std::exp(-4.0f / (2.0f * blur * blur));
+        const float offset = (near + 2.0f * far) / (near + far);
+        const float total = 1.0f + 2.0f * (near + far);
+        const float offsets[] = {-offset, 0.0f, offset};
+        const float weights[] = {(near + far) / total, 1.0f / total, (near + far) / total};
+        for(int y = 0; y < 3; ++y) {
+            for(int x = 0; x < 3; ++x) {
                 // Chosen so that all copies together have the requested opacity.
-                const float opacity = 1.0f - std::pow(1.0f - std::min(color.w, 0.99f), weight(x, y) / total);
-                if(opacity > 0.004f) copy(static_cast<float>(x), static_cast<float>(y), opacity);
+                const float opacity = 1.0f - std::pow(1.0f - std::min(color.w, 0.99f), weights[x] * weights[y]);
+                if(opacity > 0.004f) copy(offsets[x], offsets[y], opacity);
             }
         }
     }
@@ -129,6 +120,7 @@ void draw_notes(const core::AppState &state, ImVec2 pos, float visibility) {
     for(int i = 0; i < 3; ++i) {
         float light = 0.3f;
         if(playing) {
+            redraw::request_frame(redraw::slow_animation);
             const double turns = ImGui::GetTime() / period - i * 0.18;
             light = 0.5f + 0.5f * static_cast<float>(std::sin(turns * 2.0 * 3.14159265358979));
         }
@@ -164,6 +156,7 @@ void follow_playback(LyricsView &view, float target, float seconds) {
     // Scrolling again extends the delay.
     if((view.following || paused) && scrolled_by_user(view)) view.resume_time = now + resume_delay;
     if(now < view.resume_time) {
+        redraw::request_frame(view.resume_time - now);
         view.following = false;
         view.scroll = {ImGui::GetScrollY(), 0.0f};
         return;
@@ -173,7 +166,7 @@ void follow_playback(LyricsView &view, float target, float seconds) {
     if(first_frame) {
         view.scroll = {target, 0.0f};
     } else {
-        view.scroll.update(target, 7.5f, seconds, 0.05f);
+        view.scroll.update(target, 7.5f, seconds, 0.1f);
     }
     view.following = !first_frame; // The limit is unknown in the first frame
     ImGui::SetScrollY(view.scroll.value);
@@ -186,10 +179,14 @@ void follow_playback(LyricsView &view, float target, float seconds) {
  */
 void render_lines(core::AppState &state, const core::Lyrics &lyrics) {
     LyricsView &view = state.lyrics_view;
-    const std::size_t current = current_line(lyrics, state.music_player.position() + lead_time);
+    const float position = state.music_player.position() + lead_time;
+    const std::size_t current = current_line(lyrics, position);
+    const std::size_t next = current == no_line ? 0 : current + 1;
+    if(lyrics.synced && next < lyrics.lines.size() && state.music_player.state() == audio::State::Playing) {
+        redraw::request_frame(lyrics.lines[next].start - position);
+    }
     const bool appearing = ImGui::IsWindowAppearing() || !view.started;
-    view.lines.resize(lyrics.lines.size());
-    const float seconds = std::min(ImGui::GetIO().DeltaTime, 0.05f); // A slow frame must not cause a jump
+    const float seconds = animation_seconds();
 
     // The other lines become readable while the user looks for one.
     const bool browsing = ImGui::IsWindowHovered() || ImGui::GetTime() < view.resume_time;
@@ -197,6 +194,15 @@ void render_lines(core::AppState &state, const core::Lyrics &lyrics) {
 
     const float top = ImGui::GetWindowPos().y, visible = ImGui::GetWindowHeight();
     const float width = std::max(1.0f, ImGui::GetContentRegionAvail().x);
+    if(view.layout_width != width || view.lines.size() != lyrics.lines.size()) {
+        view.lines.resize(lyrics.lines.size());
+        view.layout_width = width;
+        for(std::size_t i = 0; i < lyrics.lines.size(); ++i) {
+            const char *text = lyrics.lines[i].text.c_str();
+            view.lines[i].height =
+                std::max(ImGui::GetFont()->CalcTextSizeA(current_size, FLT_MAX, width, text).y, current_size);
+        }
+    }
     ImVec2 origin = ImGui::GetCursorScreenPos();
     // ImGui scrolls by whole pixels. The remaining fraction is added here.
     if(view.following && !scrolled_by_user(view)) {
@@ -233,14 +239,13 @@ void render_lines(core::AppState &state, const core::Lyrics &lyrics) {
             line.emphasis = {emphasis, 0.0f};
             line.distance = {distance, 0.0f};
         } else {
-            line.emphasis.update(emphasis, 9.0f, seconds, 0.002f);
-            line.distance.update(distance, 7.5f, seconds, 0.002f);
+            line.emphasis.update(emphasis, 9.0f, seconds, 0.004f);
+            line.distance.update(distance, 7.5f, seconds, 0.02f);
         }
 
         // The wrapping width is proportional to the font size, so that words do not jump to another row.
         const float size = line_size + (current_size - line_size) * line.emphasis.value;
-        const float full_height =
-            std::max(ImGui::GetFont()->CalcTextSizeA(current_size, FLT_MAX, width, text.c_str()).y, current_size);
+        const float full_height = line.height;
         const float height = full_height * size / current_size;
         const float final_height = i == current ? full_height : full_height * line_size / current_size;
         if(i == current) target = std::round(final_y + final_height * 0.5f - visible * anchor);

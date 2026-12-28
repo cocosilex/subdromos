@@ -152,13 +152,16 @@ add_executable(${PROJECT_NAME}
     src/ui/window.cpp
     src/ui/shortcuts.cpp
     src/ui/navigation.cpp
-    src/ui/theme.cpp
-    src/ui/image_cache.cpp
-    src/ui/blur.cpp
-    src/ui/glass.cpp
-    src/ui/animation.cpp
-    src/ui/app_icon.cpp
-    src/ui/fallback_fonts.cpp
+    src/ui/style/theme.cpp
+    src/ui/rendering/image_cache.cpp
+    src/ui/rendering/blur.cpp
+    src/ui/rendering/glass.cpp
+    src/ui/rendering/animation.cpp
+    src/ui/rendering/redraw.cpp
+    src/ui/rendering/canvas.cpp
+    src/ui/rendering/frame_diff.cpp
+    src/ui/style/app_icon.cpp
+    src/ui/style/fallback_fonts.cpp
     src/ui/components/sidebar.cpp
     src/ui/components/player.cpp
     src/ui/components/queue.cpp

@@ -5,7 +5,17 @@
 
 #include "state.hpp"
 
+#include <utility>
+
 namespace subdromos::core {
+void push_event(AppState &state, std::function<void(AppState &)> event) {
+    {
+        std::lock_guard lock(state.event_mutex);
+        state.appstate_events.push_back(std::move(event));
+    }
+    ui::redraw::wake();
+}
+
 void process_appstate_events(AppState &state) {
     std::vector<std::function<void(AppState &)>> appstate_events;
     {

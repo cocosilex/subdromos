@@ -3,7 +3,7 @@
  * @brief Implementation of the liquid glass effect.
  */
 
-#include "glass.hpp"
+#include "ui/rendering/glass.hpp"
 
 #include <SDL3/SDL_video.h>
 
@@ -34,6 +34,7 @@ struct Functions {
     PFNGLUSEPROGRAMPROC UseProgram = nullptr; ///< glUseProgram.
     PFNGLGETUNIFORMLOCATIONPROC GetUniformLocation = nullptr; ///< glGetUniformLocation.
     PFNGLUNIFORM1FPROC Uniform1f = nullptr; ///< glUniform1f.
+    PFNGLUNIFORM1IPROC Uniform1i = nullptr; ///< glUniform1i.
     PFNGLUNIFORM2FPROC Uniform2f = nullptr; ///< glUniform2f.
     PFNGLUNIFORM4FPROC Uniform4f = nullptr; ///< glUniform4f.
     PFNGLGENVERTEXARRAYSPROC GenVertexArrays = nullptr; ///< glGenVertexArrays.
@@ -65,6 +66,7 @@ struct Functions {
         get(UseProgram, "glUseProgram");
         get(GetUniformLocation, "glGetUniformLocation");
         get(Uniform1f, "glUniform1f");
+        get(Uniform1i, "glUniform1i");
         get(Uniform2f, "glUniform2f");
         get(Uniform4f, "glUniform4f");
         get(GenVertexArrays, "glGenVertexArrays");
@@ -95,11 +97,17 @@ uniform vec2 range; // Bottom and top of the panel
 uniform vec4 tint;
 uniform vec2 opacity; // Opacity of the tint at the bottom and at the top
 uniform float scale; // Framebuffer pixels per interface pixel
+uniform bool reuse; // The texture is the final content of the panel, and source its position
 out vec4 result;
 
 const int samples = 20;
 
 void main() {
+    if(reuse) {
+        result = vec4(texelFetch(behind, ivec2(gl_FragCoord.xy - source.xy), 0).rgb, 1.0);
+        return;
+    }
+
     // Averages points spread over a disc. Each one is already blurred by the mipmap, so few are needed.
     float radius = 11.0 * scale;
     float level = log2(max(radius * 0.4, 1.0));
@@ -172,16 +180,31 @@ bool Glass::create() {
 void Glass::destroy() {
     if(!program) return;
     glDeleteTextures(1, &texture);
+    if(!contents.empty()) glDeleteTextures(static_cast<GLsizei>(contents.size()), contents.data());
+    contents.clear();
     gl.DeleteVertexArrays(1, &vertex_array);
     gl.DeleteProgram(program);
     program = vertex_array = texture = 0;
 }
 
-void Glass::draw(ImDrawList *draw, ImVec2 min, ImVec2 max, ImVec4 tint, float top_opacity, float bottom_opacity) const {
+void Glass::draw(ImDrawList *draw, ImVec2 min, ImVec2 max, ImVec4 tint, float top_opacity, float bottom_opacity) {
     if(max.x <= min.x || max.y <= min.y) return;
-    Panel panel{this, min, max, tint, top_opacity, bottom_opacity};
+    Panel panel{this, min, max, tint, top_opacity, bottom_opacity, -1, 0, {}};
     draw->AddCallback(render, &panel, sizeof(panel));
     draw->AddCallback(ImGui::GetPlatformIO().DrawCallback_ResetRenderState);
+}
+
+std::optional<Glass::Placement> Glass::placement(const ImDrawCmd &command) {
+    if(command.UserCallback != render) return std::nullopt;
+    const Panel &panel = *static_cast<const Panel *>(command.UserCallbackData);
+    return Placement{panel.min, panel.max, margin};
+}
+
+void Glass::configure(const ImDrawCmd &command, int slot, bool reuse, const std::array<int, 4> &scissor) {
+    Panel &panel = *static_cast<Panel *>(command.UserCallbackData);
+    panel.slot = slot;
+    panel.reuse = reuse ? 1 : 0;
+    panel.scissor = scissor;
 }
 
 void Glass::render(const ImDrawList *, const ImDrawCmd *command) {
@@ -206,8 +229,34 @@ void Glass::render(const ImDrawList *, const ImDrawCmd *command) {
     const Area area = area_with(0.0f), source = area_with(margin);
     if(area.right <= area.left || area.top <= area.bottom) return;
 
-    glBindTexture(GL_TEXTURE_2D, panel.glass->texture);
+    std::vector<unsigned int> &contents = panel.glass->contents;
+    const std::size_t slot = static_cast<std::size_t>(std::max(panel.slot, 0));
+    if(panel.slot >= 0 && slot >= contents.size()) contents.resize(slot + 1, 0);
+    const bool reuse = panel.reuse != 0 && panel.slot >= 0 && contents[slot] != 0;
+    const GLint left = static_cast<GLint>(area.left), bottom = static_cast<GLint>(area.bottom);
+    const GLsizei area_width = static_cast<GLsizei>(area.right - area.left);
+    const GLsizei area_height = static_cast<GLsizei>(area.top - area.bottom);
+
     gl.BindSampler(0, 0); // Uses the settings of the texture
+    if(reuse) {
+        glBindTexture(GL_TEXTURE_2D, contents[slot]);
+        const GLuint reuse_program = panel.glass->program;
+        gl.UseProgram(reuse_program);
+        gl.BindVertexArray(panel.glass->vertex_array);
+        gl.Uniform1i(gl.GetUniformLocation(reuse_program, "reuse"), 1);
+        gl.Uniform4f(gl.GetUniformLocation(reuse_program, "area"), -1.0f, -1.0f, 1.0f, 1.0f); // Limited by the scissor
+        gl.Uniform4f(gl.GetUniformLocation(reuse_program, "source"), area.left, area.bottom, 0.0f, 0.0f);
+
+        const GLint x = std::max(left, panel.scissor[0]), y = std::max(bottom, panel.scissor[1]);
+        const GLint right = std::min(left + area_width, panel.scissor[0] + panel.scissor[2]);
+        const GLint top = std::min(bottom + area_height, panel.scissor[1] + panel.scissor[3]);
+        if(right <= x || top <= y) return;
+        glScissor(x, y, right - x, top - y);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        return;
+    }
+
+    glBindTexture(GL_TEXTURE_2D, panel.glass->texture);
     glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, static_cast<GLint>(source.left), static_cast<GLint>(source.bottom),
                      static_cast<GLsizei>(source.right - source.left), static_cast<GLsizei>(source.top - source.bottom),
                      0);
@@ -224,9 +273,19 @@ void Glass::render(const ImDrawList *, const ImDrawCmd *command) {
     gl.Uniform4f(uniform("tint"), panel.tint.x, panel.tint.y, panel.tint.z, 1.0f);
     gl.Uniform2f(uniform("opacity"), panel.bottom_opacity, panel.top_opacity);
     gl.Uniform1f(uniform("scale"), scale);
+    gl.Uniform1i(uniform("reuse"), 0);
 
-    glScissor(static_cast<GLint>(area.left), static_cast<GLint>(area.bottom),
-              static_cast<GLsizei>(area.right - area.left), static_cast<GLsizei>(area.top - area.bottom));
+    glScissor(left, bottom, area_width, area_height);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+
+    if(panel.slot < 0) return;
+    if(contents[slot] == 0) {
+        glGenTextures(1, &contents[slot]);
+        glBindTexture(GL_TEXTURE_2D, contents[slot]);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
+    glBindTexture(GL_TEXTURE_2D, contents[slot]);
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, left, bottom, area_width, area_height, 0);
 }
 }

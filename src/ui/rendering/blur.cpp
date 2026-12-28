@@ -3,7 +3,7 @@
  * @brief Implementation of the image blur.
  */
 
-#include "blur.hpp"
+#include "ui/rendering/blur.hpp"
 
 #include <algorithm>
 #include <cstddef>

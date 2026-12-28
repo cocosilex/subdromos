@@ -3,7 +3,7 @@
  * @brief Selection and merging of fallback fonts.
  */
 
-#include "ui/fallback_fonts.hpp"
+#include "ui/style/fallback_fonts.hpp"
 
 #include <fontconfig/fontconfig.h>
 

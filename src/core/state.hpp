@@ -9,12 +9,13 @@
 #include "core/library.hpp"
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
-#include "ui/animation.hpp"
-#include "ui/glass.hpp"
-#include "ui/image_cache.hpp"
-#include "ui/lyrics_view.hpp"
+#include "ui/rendering/animation.hpp"
+#include "ui/rendering/glass.hpp"
+#include "ui/rendering/image_cache.hpp"
+#include "ui/components/lyrics_view.hpp"
 #include "ui/navigation.hpp"
-#include "ui/theme.hpp"
+#include "ui/rendering/redraw.hpp"
+#include "ui/style/theme.hpp"
 
 #include <filesystem>
 #include <functional>
@@ -56,12 +57,12 @@ enum class SidePanel {
 /**
  * @brief State of the application, owned by main().
  *
- * Only the main thread may write it. Workers hand results back through appstate_events.
+ * Only the main thread may write it. Workers hand results back through push_event().
  */
 struct AppState {
     std::mutex session_mut; ///< Guards session.
     net::SubsonicSession session; ///< Authenticated session.
-    audio::Player music_player{session, session_mut}; ///< Audio player.
+    audio::Player music_player{session, session_mut, ui::redraw::wake}; ///< Audio player.
 
     core::Library library; ///< Local copy of the server's library.
     View current_view = View::Login; ///< Displayed page.
@@ -141,6 +142,13 @@ struct AppState {
      */
     core::ThreadPool threadpool{2};
 };
+
+/**
+ * @brief Queues a callback to run on the main thread, and wakes the main loop. Thread-safe.
+ * @param state Application state.
+ * @param event Callback.
+ */
+void push_event(AppState &state, std::function<void(AppState &)> event);
 
 /**
  * @brief Runs the callbacks queued by the workers. Main thread only.

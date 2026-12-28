@@ -7,7 +7,7 @@
 #include "imgui.h"
 #include "ui/components/components.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
+#include "ui/style/icons.hpp"
 
 #include <algorithm>
 

@@ -12,6 +12,7 @@
 
 #include "core/credentials.hpp"
 #include "net/subsonic_auth.hpp"
+#include "ui/rendering/redraw.hpp"
 #include "ui/shortcuts.hpp"
 #include "ui/window.hpp"
 #include "core/settings.hpp"
@@ -65,10 +66,12 @@ int main() {
 
         bool running = true;
         while(running) {
-            subdromos::core::process_appstate_events(state);
-
+            // Sleeps until something changes or an animation needs a frame.
             SDL_Event event;
-            while(SDL_PollEvent(&event)) {
+            bool received = SDL_WaitEventTimeout(&event, subdromos::ui::redraw::time_to_next_frame(window.is_hidden()));
+            for(; received; received = SDL_PollEvent(&event)) {
+                if(subdromos::ui::redraw::handle_event(event)) continue;
+                if(event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST) window.invalidate();
                 if(subdromos::ui::handle_shortcut(state, window, event)) continue;
 
                 ImGui_ImplSDL3_ProcessEvent(&event);
@@ -77,6 +80,11 @@ int main() {
                 }
             }
 
+            // After the SDL events, as one of them may announce new results.
+            subdromos::core::process_appstate_events(state);
+            if(subdromos::ui::redraw::time_to_next_frame(window.is_hidden()) > 0) continue;
+
+            subdromos::ui::redraw::begin_frame();
             window.prepare_frame();
             window.render_ui(state);
             window.render_frame();

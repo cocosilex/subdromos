@@ -3,7 +3,7 @@
  * @brief Implementation of the application icon decoding.
  */
 
-#include "app_icon.hpp"
+#include "ui/style/app_icon.hpp"
 #include "app_icon_256.hpp"
 #include "app_icon_64.hpp"
 

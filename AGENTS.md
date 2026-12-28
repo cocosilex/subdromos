@@ -5,7 +5,7 @@ Instructions for coding agents working on `subdromos`, a C++20 OpenSubsonic desk
 ## Commands
 
 ```sh
-./make.sh                                          # configure (Debug), build and run, from the repo root
+./make.sh                                          # configure (RelWithDebInfo), build and run, from the repo root
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug       # configure
 cmake --build build -j$(nproc)                     # build
 cmake --build build --target docs                  # generate docs, fails on undocumented code (needs Doxygen)
@@ -29,13 +29,13 @@ All code must be documented with Doxygen comments.
 
 - List every new `.cpp` in `CMakeLists.txt`.
 - Keep FetchContent dependencies pinned. To update one, change both its commit and hash.
-- Run `assets/icons/subset.py` after adding an icon to `ui/icons.hpp`.
+- Run `assets/icons/subset.py` after adding an icon to `ui/style/icons.hpp`.
 - Run `assets/icons/render.sh` after changing `assets/icons/subdromos-icon.svg`.
 
 ## Threading
 
 - Only the main thread may write `AppState`.
-- Run blocking network work through `state.threadpool.enqueue`. Return results by pushing a callback onto `state.appstate_events` under `event_mutex`.
+- Run blocking network work through `state.threadpool.enqueue`. Return results with `core::push_event`, which also wakes the main loop.
 - Access `state.session` under `session_mut`.
 - Keep `threadpool` the last member of `AppState`. Destroy `AppState` before `curl_global_cleanup`.
 - For API calls, follow `fetch_list` in `core/library.cpp`, including its `generation` check.
@@ -50,6 +50,9 @@ All code must be documented with Doxygen comments.
 ## UI
 
 - Take colors from `state.active_theme`, never `DarkTheme` directly. Call `theme::apply` after changing it.
+- The window is only redrawn when needed. Animations must call `ui::redraw::request_frame` in every frame, or use `Spring` or `approach`, which do.
+- Only the parts of the window that differ from the last frame are drawn, see `ui/rendering/frame_diff.hpp`. Never change the content of an existing texture, as it is not compared.
+- Changes made by other threads must call `ui::redraw::wake`, never from the audio callback.
 - Draw cover art with `components::draw_cover`, on every frame it is visible.
 - Release textures while the OpenGL context still exists.
 

@@ -6,6 +6,10 @@
 
 #include "imgui.h"
 
+#include <array>
+#include <optional>
+#include <vector>
+
 namespace subdromos::ui {
 /**
  * @brief Draws translucent rectangles that blur what is behind them.
@@ -44,22 +48,48 @@ public:
      * @param top_opacity Opacity of the tint at the top.
      * @param bottom_opacity Opacity of the tint at the bottom.
      */
-    void draw(ImDrawList *draw, ImVec2 min, ImVec2 max, ImVec4 tint, float top_opacity, float bottom_opacity) const;
+    void draw(ImDrawList *draw, ImVec2 min, ImVec2 max, ImVec4 tint, float top_opacity, float bottom_opacity);
+
+    /** @brief Position of a panel, in interface coordinates. */
+    struct Placement {
+        ImVec2 min; ///< Top left corner.
+        ImVec2 max; ///< Bottom right corner.
+        float margin; ///< Space around the panel that also affects its content, due to the blur.
+    };
+    /**
+     * @brief Returns the position of a panel.
+     * @param command Command of a draw list.
+     * @return The position, or std::nullopt if the command does not draw a panel.
+     */
+    static std::optional<Placement> placement(const ImDrawCmd &command);
+    /**
+     * @brief Sets how a panel is rendered. By default, it is entirely computed and not kept.
+     * @param command Command that draws a panel.
+     * @param slot Position of the panel in the frame, which identifies its last content.
+     * @param reuse Draws the last content again, instead of computing it from what is behind.
+     * @param scissor Left edge, bottom edge, width and height of the part to draw, in framebuffer pixels from the bottom
+     * left corner. Must include the whole panel and its margin unless @p reuse is set.
+     */
+    static void configure(const ImDrawCmd &command, int slot, bool reuse, const std::array<int, 4> &scissor);
 
 private:
     /** @brief Parameters of a panel, copied into the draw list. */
     struct Panel {
-        const Glass *glass; ///< Object that draws the panel.
+        Glass *glass; ///< Object that draws the panel.
         ImVec2 min; ///< Top left corner.
         ImVec2 max; ///< Bottom right corner.
         ImVec4 tint; ///< Tint.
         float top_opacity; ///< Opacity of the tint at the top.
         float bottom_opacity; ///< Opacity of the tint at the bottom.
+        int slot; ///< Index in contents, or -1 if the content is not kept.
+        int reuse; ///< Whether to draw the last content again. An integer, so that the structure has no unused bytes.
+        std::array<int, 4> scissor; ///< Part to draw, see configure(). Not used if the slot is -1.
     };
 
     unsigned int program = 0; ///< Shader program, 0 if not available.
     unsigned int vertex_array = 0; ///< Empty vertex array, required by OpenGL.
     unsigned int texture = 0; ///< Copy of what is behind the panel.
+    std::vector<unsigned int> contents; ///< Textures holding the last content of each panel.
 
     /**
      * @brief Draws a panel. Called by the ImGui backend.

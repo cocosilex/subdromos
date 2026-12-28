@@ -5,7 +5,8 @@
 
 #include "core/settings.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
+#include "ui/style/icons.hpp"
+#include "ui/rendering/redraw.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -44,6 +45,7 @@ void draw_playing_bars(ImVec2 center, ImU32 color, bool animated) {
     constexpr double speeds[count] = {7.3, 9.7, 8.3};
     constexpr double phases[count] = {0.0, 2.1, 4.2};
 
+    if(animated) redraw::request_frame(redraw::slow_animation);
     ImDrawList *draw = ImGui::GetWindowDrawList();
     const float left = center.x - (bar_width * count + gap * (count - 1)) * 0.5f;
     const float bottom = center.y + max_height * 0.5f;
@@ -80,8 +82,7 @@ void draw_cover(core::AppState &state, const std::string &cover_art, const char 
 }
 
 bool draw_blurred_cover(core::AppState &state, const std::string &cover_art, ImVec2 min, ImVec2 max, float opacity) {
-    // The smallest size is enough, as no detail is left after blurring.
-    const Image *image = state.images.get(state, cover_art, 1.0f, true);
+    const Image *image = state.images.get(state, cover_art, max.x - min.x, true);
     if(!image || max.x <= min.x || max.y <= min.y) return false;
 
     const float width = static_cast<float>(image->width), height = static_cast<float>(image->height);
@@ -103,6 +104,7 @@ void draw_empty_message(const core::AppState &state, const char *icon, const cha
 }
 
 void draw_spinner(const core::AppState &state, ImVec2 center, float size, ImU32 color) {
+    redraw::request_frame();
     ImDrawList *draw = ImGui::GetWindowDrawList();
     const int first_vertex = draw->VtxBuffer.Size;
     draw_icon(state, icons::Loader, center, size, color);
@@ -157,7 +159,7 @@ ImVec4 panel_background(const core::AppState &state) {
     return state.uses_glass() ? ImVec4(0.0f, 0.0f, 0.0f, 0.0f) : state.active_theme.sidebar_bg;
 }
 
-void draw_panel_glass(const core::AppState &state) {
+void draw_panel_glass(core::AppState &state) {
     if(!state.uses_glass()) return;
     const ImVec2 min = ImGui::GetWindowPos();
     const ImVec2 max(min.x + ImGui::GetWindowWidth(), min.y + ImGui::GetWindowHeight());
@@ -210,7 +212,7 @@ bool slim_slider(const core::AppState &state, const char *id, float &value, floa
     const theme::Palette &theme = state.active_theme;
     const float center_y = pos.y + height * 0.5f;
     const float top = center_y - thickness * 0.5f, bottom = center_y + thickness * 0.5f;
-    const float filled_x = pos.x + width * value;
+    const float filled_x = pos.x + std::round(width * value); // Avoids drawing changes that are not visible
 
     draw->AddRectFilled(ImVec2(pos.x, top), ImVec2(pos.x + width, bottom), ImGui::GetColorU32(theme.slider_track),
                         thickness * 0.5f);

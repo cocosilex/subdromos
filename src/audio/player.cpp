@@ -17,6 +17,9 @@ namespace {
 constexpr float buffer_seconds = 2.0f; ///< Capacity of the decoded buffer.
 constexpr float start_seconds = 0.5f; ///< Amount buffered before starting or resuming playback.
 constexpr auto update_interval = std::chrono::milliseconds(20); ///< Period of the worker while it is active.
+/** @brief Period of the worker while playing with at least half of the buffer filled. Must be well below that half. */
+constexpr auto relaxed_interval = std::chrono::milliseconds(250);
+constexpr ma_uint32 device_period = 25; ///< Period of the audio callback, in milliseconds.
 
 /**
  * @brief Minimum amount of encoded data required before decoding, which keeps the worker from blocking
@@ -26,7 +29,8 @@ constexpr std::size_t min_bytes_ahead = 64 * 1024;
 constexpr ma_uint32 frames_per_read = 4096; ///< Frames decoded per iteration.
 }
 
-Player::Player(net::SubsonicSession &session, std::mutex &session_mut) : session(session), session_mut(session_mut) {
+Player::Player(net::SubsonicSession &session, std::mutex &session_mut, std::function<void()> on_change)
+    : session(session), session_mut(session_mut), on_change(std::move(on_change)) {
     worker = std::thread([this] { run(); });
 }
 
@@ -264,7 +268,7 @@ void Player::run() {
 
     while(true) {
         if(active) {
-            static_cast<void>(wake.try_acquire_for(update_interval));
+            static_cast<void>(wake.try_acquire_for(has_comfortable_buffer() ? relaxed_interval : update_interval));
         } else {
             wake.acquire();
         }
@@ -289,11 +293,15 @@ void Player::run() {
     }
 
     stop_playback();
-    current_state = State::Stopped;
+    set_state(State::Stopped);
+}
+
+void Player::set_state(State state) {
+    if(current_state.exchange(state) != state) on_change();
 }
 
 void Player::load_requested_track() {
-    current_state = State::Loading;
+    set_state(State::Loading);
     stop_playback();
 
     Track track;
@@ -314,6 +322,7 @@ void Player::load_requested_track() {
         last_error = std::move(error);
         wanted_state = State::Stopped;
     }
+    on_change(); // The length or the error
 }
 
 std::string Player::start_playback(const Track &track) {
@@ -352,6 +361,7 @@ std::string Player::start_playback(const Track &track) {
     device_config.sampleRate = rate;
     device_config.dataCallback = data_callback;
     device_config.pUserData = this;
+    device_config.periodSizeInMilliseconds = device_period;
 
     if(ma_device_init(nullptr, &device_config, &device) != MA_SUCCESS) {
         return "Could not open the audio device";
@@ -387,7 +397,7 @@ bool Player::update() {
 
     if(wanted == State::Stopped) {
         stop_playback();
-        current_state = State::Stopped;
+        set_state(State::Stopped);
         return false;
     }
     if(!device_ready) return true; // The load was cancelled by a request that is still to be handled
@@ -395,7 +405,7 @@ bool Player::update() {
     take_seek_request();
     if(pending_seek) {
         if(!can_seek_to(*pending_seek)) {
-            current_state = State::Loading;
+            set_state(State::Loading);
             return true;
         }
         apply_pending_seek();
@@ -412,7 +422,7 @@ bool Player::update() {
         if(ma_device_is_started(&device)) {
             ma_device_stop(&device);
         }
-        current_state = State::Paused;
+        set_state(State::Paused);
         // Continue filling the buffer, then sleep until the next request.
         return !decoding_finished && ma_pcm_rb_available_write(&buffer) > 0;
     }
@@ -424,12 +434,17 @@ bool Player::update() {
             last_error = "Could not start the audio device";
             wanted_state = State::Stopped;
         }
-        current_state = State::Stopped;
+        set_state(State::Stopped);
         return load_requested;
     }
 
-    current_state = starved ? State::Loading : State::Playing;
+    set_state(starved ? State::Loading : State::Playing);
     return starved || !decoding_finished; // Otherwise, the audio callback wakes the worker at the end of the track
+}
+
+bool Player::has_comfortable_buffer() {
+    if(!buffer_ready || current_state != State::Playing) return false;
+    return ma_pcm_rb_available_read(&buffer) >= ma_pcm_rb_get_subbuffer_size(&buffer) / 2;
 }
 
 void Player::take_seek_request() {
@@ -472,6 +487,7 @@ void Player::apply_pending_seek() {
         ma_decoder_get_cursor_in_pcm_frames(&decoder, &cursor);
         const ma_uint64 buffered = ma_pcm_rb_available_read(&buffer);
         position_frames = cursor > buffered ? cursor - buffered : 0;
+        on_change();
         return;
     }
 
@@ -544,6 +560,7 @@ void Player::handle_end_of_stream() {
     } else {
         request_next();
     }
+    on_change();
 }
 
 ma_result Player::read_callback(ma_decoder *decoder, void *output, size_t size, size_t *bytes_read) {

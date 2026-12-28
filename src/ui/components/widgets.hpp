@@ -76,7 +76,7 @@ bool draw_blurred_cover(core::AppState &state, const std::string &cover_art, ImV
 /**
      * @brief Draws a large icon above a message, in the middle of the current window. Used for empty panels.
      * @param state Application state.
-     * @param icon Icon from ui/icons.hpp.
+     * @param icon Icon from ui/style/icons.hpp.
      * @param message Text, on a single line.
      */
 void draw_empty_message(const core::AppState &state, const char *icon, const char *message);
@@ -130,7 +130,7 @@ ImVec4 panel_background(const core::AppState &state);
      * option is on. Must be called before drawing anything else in it.
      * @param state Application state.
      */
-void draw_panel_glass(const core::AppState &state);
+void draw_panel_glass(core::AppState &state);
 
 /**
      * @brief Scrolls the page if the last item was just selected with the keyboard and is behind the player bar.

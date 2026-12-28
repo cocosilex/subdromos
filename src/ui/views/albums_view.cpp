@@ -6,7 +6,7 @@
 #include "core/library.hpp"
 #include "core/state.hpp"
 #include "ui/components/library_widgets.hpp"
-#include "ui/icons.hpp"
+#include "ui/style/icons.hpp"
 #include "ui/views/views.hpp"
 
 #include "imgui.h"

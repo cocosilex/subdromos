@@ -7,9 +7,9 @@
 #include "core/state.hpp"
 #include "ui/components/library_widgets.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
+#include "ui/style/icons.hpp"
 #include "ui/shortcuts.hpp"
-#include "ui/theme.hpp"
+#include "ui/style/theme.hpp"
 #include "ui/views/views.hpp"
 
 #include "imgui.h"
@@ -222,7 +222,7 @@ void render_tabs(core::AppState &state) {
     if(ImGui::IsWindowAppearing()) {
         state.settings_tab = {target, 0.0f};
     } else {
-        state.settings_tab.update(target, 22.0f, std::min(ImGui::GetIO().DeltaTime, 0.05f), 0.002f);
+        state.settings_tab.update(target, 22.0f, animation_seconds(), 0.002f);
     }
     const float position = std::clamp(state.settings_tab.value, 0.0f, static_cast<float>(count - 1));
     const std::size_t first = static_cast<std::size_t>(position), second = std::min(first + 1, count - 1);
@@ -285,7 +285,7 @@ bool switch_row(core::AppState &state, const char *title, const char *descriptio
 
     const float target = enabled ? 1.0f : 0.0f;
     float &value = *ImGui::GetStateStorage()->GetFloatRef(ImGui::GetItemID(), target);
-    value += (target - value) * (1.0f - std::exp(-18.0f * ImGui::GetIO().DeltaTime));
+    value = approach(value, target, 18.0f);
 
     const ImVec2 size(42.0f, 24.0f);
     const ImVec2 track(pos.x + width - row_padding - size.x, pos.y + (row_height - size.y) * 0.5f);

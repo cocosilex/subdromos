@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <semaphore>
@@ -49,8 +50,11 @@ public:
      * @brief Starts the worker thread.
      * @param session Session used to build stream URLs. Must outlive the player.
      * @param session_mut Mutex guarding @p session. Must outlive the player.
+     * @param on_change Called on the worker thread when the state, current track, length or error changes without a
+     * call to a public method. The position advancing is not reported. The player may be locked, so it must not be
+     * used by the callback.
      */
-    Player(net::SubsonicSession &session, std::mutex &session_mut);
+    Player(net::SubsonicSession &session, std::mutex &session_mut, std::function<void()> on_change);
     /** @brief Cancels the download in progress and joins the worker thread. */
     ~Player();
 
@@ -181,6 +185,7 @@ public:
 private:
     net::SubsonicSession &session; ///< Used to build stream URLs, guarded by session_mut.
     std::mutex &session_mut; ///< Guards session.
+    const std::function<void()> on_change; ///< Reports changes made by the worker thread.
 
     // State requested by the callers, guarded by mut.
     mutable std::mutex mut; ///< Guards the requested state below.
@@ -241,6 +246,11 @@ private:
 
     /** @brief Main loop of the worker thread. */
     void run();
+    /**
+     * @brief Sets the state reported to callers, and reports the change if there is one. Worker thread only.
+     * @param state New state.
+     */
+    void set_state(State state);
     /** @brief Replaces the loaded track with the requested one. Worker thread only. */
     void load_requested_track();
     /**
@@ -260,6 +270,11 @@ private:
      * @return true if it must be called again shortly.
      */
     bool update();
+    /**
+     * @brief Tells whether the buffer needs no attention for a while. Worker thread only.
+     * @return true if playing with at least half of the buffer filled.
+     */
+    bool has_comfortable_buffer();
     /** @brief Turns a requested seek into a pending one and stops the device. Worker thread only. */
     void take_seek_request();
     /**

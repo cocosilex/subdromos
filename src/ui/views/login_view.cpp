@@ -6,8 +6,8 @@
 #include "core/state.hpp"
 #include "net/subsonic_auth.hpp"
 #include "ui/components/widgets.hpp"
-#include "ui/icons.hpp"
-#include "ui/theme.hpp"
+#include "ui/style/icons.hpp"
+#include "ui/style/theme.hpp"
 #include "ui/views/views.hpp"
 
 #include "imgui.h"

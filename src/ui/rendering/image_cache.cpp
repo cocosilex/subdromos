@@ -3,8 +3,8 @@
  * @brief Implementation of ImageCache.
  */
 
-#include "image_cache.hpp"
-#include "blur.hpp"
+#include "ui/rendering/image_cache.hpp"
+#include "ui/rendering/blur.hpp"
 #include "core/state.hpp"
 
 #include <GL/gl.h>
@@ -20,6 +20,7 @@ namespace {
 constexpr int max_in_flight = 4; ///< Maximum number of simultaneous downloads.
 constexpr double retry_delay = 30.0; ///< In seconds.
 constexpr int blur_divisor = 12; ///< Image size divided by the blur radius.
+constexpr int blurred_size = 128; ///< Size of blurred images, which have no detail left whatever the displayed size.
 
 /**
  * @brief Rounds up to a few fixed sizes, so that similar layouts share the same images.
@@ -27,7 +28,9 @@ constexpr int blur_divisor = 12; ///< Image size divided by the blur radius.
  * @return Size to request from the server.
  */
 int size_for(float pixels) {
+    if(pixels <= 64.0f) return 64;
     if(pixels <= 128.0f) return 128;
+    if(pixels <= 192.0f) return 192;
     if(pixels <= 320.0f) return 320;
     return 640;
 }
@@ -55,7 +58,7 @@ ImTextureID create_texture(const unsigned char *pixels, int width, int height) {
 const Image *ImageCache::get(core::AppState &state, const std::string &cover_art, float pixels, bool blurred) {
     if(cover_art.empty() || cancel) return nullptr;
 
-    const int size = size_for(pixels);
+    const int size = blurred ? blurred_size : size_for(pixels);
     const std::string key = cover_art + "@" + std::to_string(size) + (blurred ? "@blur" : "");
 
     const auto found = index.find(key);
@@ -98,8 +101,7 @@ const Image *ImageCache::get(core::AppState &state, const std::string &cover_art
             if(decoded && blurred) blur_image(decoded.get(), width, height, std::max(width, height) / blur_divisor);
         }
 
-        std::lock_guard lock(state.event_mutex);
-        state.appstate_events.push_back([key, request_generation, decoded, width, height](core::AppState &app) {
+        core::push_event(state, [key, request_generation, decoded, width, height](core::AppState &app) {
             app.images.finish(key, request_generation, decoded.get(), width, height);
         });
     });
