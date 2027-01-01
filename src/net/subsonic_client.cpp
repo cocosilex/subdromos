@@ -55,10 +55,7 @@ std::optional<nlohmann::json> SubsonicClient::request(const std::string &url, st
     return response;
 }
 
-bool SubsonicClient::ping(const std::string &url) {
-    std::string error;
-    return request(url, error).has_value();
-}
+bool SubsonicClient::ping(const std::string &url, std::string &error) { return request(url, error).has_value(); }
 
 bool SubsonicClient::get_artists(std::string &response) {
     // Not implemented: artists are loaded by core::update_artists.

@@ -57,9 +57,10 @@ public:
     /**
      * @brief Sends a request and discards the response.
      * @param url Authenticated ping URL.
+     * @param[out] error Set on failure, see request().
      * @return true if the server accepted it.
      */
-    bool ping(const std::string &url);
+    bool ping(const std::string &url, std::string &error);
     /**
      * @brief Not implemented, artists are loaded by core::update_artists().
      * @param response Unused.

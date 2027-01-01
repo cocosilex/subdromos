@@ -24,13 +24,14 @@ void login(core::AppState &state) {
     state.is_authenticating = true;
 
     state.threadpool.enqueue([&state, session = std::move(candidate_session)](SubsonicClient &client) {
-        const bool ok = client.ping(session.build_url("ping.view"));
+        std::string error;
+        const bool ok = client.ping(session.build_url("ping.view"), error);
 
-        core::push_event(state, [ok, session](core::AppState &app) {
+        core::push_event(state, [ok, error, session](core::AppState &app) {
             app.is_authenticating = false;
 
             if(!ok) {
-                app.error_message = "Auth failed";
+                app.error_message = error;
                 return;
             }
 

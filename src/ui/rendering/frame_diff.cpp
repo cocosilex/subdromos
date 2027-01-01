@@ -169,8 +169,9 @@ FrameChanges FrameDiff::update(const ImDrawData &data) {
         copy.commands.clear();
         for(const ImDrawCmd &command : source.CmdBuffer) {
             const ImVec4 &clip = command.ClipRect;
+            // Not ImDrawCmd::GetTexID(), which asserts on new textures: they are only uploaded by rendering.
             copy.commands.push_back({{clip.x, clip.y, clip.z, clip.w},
-                                     command.UserCallback ? ImTextureID_Invalid : command.GetTexID(),
+                                     command.UserCallback ? ImTextureID_Invalid : command.TexRef.GetTexID(),
                                      command.UserCallback,
                                      command.VtxOffset,
                                      command.IdxOffset,
