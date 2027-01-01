@@ -4,8 +4,8 @@
  */
 
 #include "settings.hpp"
-#include "credentials.hpp"
-#include "state.hpp"
+#include "core/state.hpp"
+#include "files.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -67,7 +67,7 @@ nlohmann::json color_text(const std::optional<ImVec4> &color) {
 }
 }
 
-std::filesystem::path default_settings_path() { return default_credentials_path().parent_path() / "settings.json"; }
+std::filesystem::path default_settings_path() { return config_directory() / "settings.json"; }
 
 void load_settings(AppState &state, const std::filesystem::path &path) {
     std::ifstream file(path);
@@ -95,6 +95,16 @@ void load_settings(AppState &state, const std::filesystem::path &path) {
     const auto collapsed = data.find("sidebar_collapsed");
     if(collapsed != data.end() && collapsed->is_boolean()) state.sidebar_collapsed = collapsed->get<bool>();
 
+    const auto store_covers = data.find("store_covers");
+    if(store_covers != data.end() && store_covers->is_boolean()) state.store_covers = store_covers->get<bool>();
+    const auto cover_limit = data.find("cover_limit_mb");
+    if(cover_limit != data.end() && cover_limit->is_number_integer()) {
+        const std::int64_t megabytes = cover_limit->get<std::int64_t>();
+        if(megabytes >= 0 && megabytes <= static_cast<std::int64_t>(CoverStore::max_limit_mb)) {
+            state.cover_store.set_limit(static_cast<std::uintmax_t>(megabytes) * CoverStore::megabyte);
+        }
+    }
+
     const auto shuffle = data.find("shuffle");
     if(shuffle != data.end() && shuffle->is_boolean()) state.music_player.set_shuffle(shuffle->get<bool>());
 
@@ -109,6 +119,8 @@ bool save_settings(const AppState &state, const std::filesystem::path &path) {
         {"background_tint", color_text(state.theme_options.tint)},
         {"liquid_glass", state.theme_options.glass},
         {"sidebar_collapsed", state.sidebar_collapsed},
+        {"store_covers", state.store_covers},
+        {"cover_limit_mb", state.cover_store.limit() / CoverStore::megabyte},
         {"shuffle", state.music_player.shuffle()},
         {"volume", state.music_player.volume()},
         {"volume_before_mute", state.volume_before_mute},

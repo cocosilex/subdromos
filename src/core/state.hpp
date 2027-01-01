@@ -5,7 +5,8 @@
 #pragma once
 
 #include "audio/player.hpp"
-#include "core/credentials.hpp"
+#include "core/storage/cover_store.hpp"
+#include "core/storage/credentials.hpp"
 #include "core/library.hpp"
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
@@ -17,6 +18,7 @@
 #include "ui/rendering/redraw.hpp"
 #include "ui/style/theme.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <iostream>
@@ -42,7 +44,7 @@ enum class View {
 /** @brief Section of the settings page, in the order of the tabs. */
 enum class SettingsSection {
     Appearance, ///< Theme and layout.
-    Account, ///< Server, user and log out.
+    System, ///< Server, user, log out and stored covers.
     Shortcuts, ///< Keyboard shortcuts.
     About ///< Project links and credits.
 };
@@ -52,6 +54,14 @@ enum class SidePanel {
     None, ///< Closed.
     Queue, ///< Play queue.
     Lyrics ///< Lyrics of the current track.
+};
+
+/** @brief Input of the space limit of the stored covers, on the settings page. */
+struct CoverLimitInput {
+    std::int64_t value = -1; ///< Number shown, in the selected unit. 0 for no limit, negative until read.
+    bool gigabytes = false; ///< The unit is GB instead of MB.
+    bool edited = false; ///< The input was changed, but not applied yet.
+    bool unit_open = false; ///< The list of units was open in the last frame.
 };
 
 /**
@@ -75,6 +85,9 @@ struct AppState {
     bool sidebar_collapsed = false; ///< The sidebar only displays icons.
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
+    CoverStore cover_store{default_covers_path()}; ///< Cover art files. Thread-safe, also used by the workers.
+    bool store_covers = true; ///< Covers are read from and written to cover_store.
+    CoverLimitInput cover_limit_input; ///< Limit of cover_store being typed.
     ui::LyricsView lyrics_view; ///< Animations of the lyrics panel.
     SettingsSection settings_section = SettingsSection::Appearance; ///< Section shown by View::Settings.
     ui::Spring settings_tab; ///< Position of the highlight on the settings page, as a section index.
@@ -113,7 +126,7 @@ struct AppState {
 
     /**
      * @brief Returns to the login page, discards the session, queue, images and library, and deletes the
-     * saved credentials. Main thread only.
+     * saved credentials. The stored covers are kept. Main thread only.
      */
     void logout() {
         current_view = View::Login;

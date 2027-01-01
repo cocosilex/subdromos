@@ -10,7 +10,7 @@ namespace subdromos::core {
 struct AppState;
 
 /**
- * @brief Returns the path of the preferences file (theme and volume), stored separately from the
+ * @brief Returns the path of the preferences file (such as theme and volume), stored separately from the
  * credentials.
  * @return The path.
  */

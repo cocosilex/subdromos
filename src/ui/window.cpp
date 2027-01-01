@@ -202,6 +202,7 @@ void Window::render_ui(core::AppState &state) {
         return;
     }
 
+    core::update_stored_covers(state);
     animate_panels(state);
 
     ImGuiViewport *viewport = ImGui::GetMainViewport();

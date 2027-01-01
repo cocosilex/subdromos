@@ -3,7 +3,7 @@
  * @brief Navigation sidebar.
  */
 
-#include "core/settings.hpp"
+#include "core/storage/settings.hpp"
 #include "imgui.h"
 #include "ui/components/components.hpp"
 #include "ui/components/widgets.hpp"

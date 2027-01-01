@@ -3,7 +3,7 @@
  * @brief Implementation of the shared drawing functions.
  */
 
-#include "core/settings.hpp"
+#include "core/storage/settings.hpp"
 #include "ui/components/widgets.hpp"
 #include "ui/style/icons.hpp"
 #include "ui/rendering/redraw.hpp"

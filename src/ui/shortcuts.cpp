@@ -4,7 +4,7 @@
  */
 
 #include "shortcuts.hpp"
-#include "core/settings.hpp"
+#include "core/storage/settings.hpp"
 #include "ui/navigation.hpp"
 
 #include "imgui.h"

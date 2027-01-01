@@ -11,6 +11,7 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -20,7 +21,8 @@ namespace {
 constexpr int max_in_flight = 4; ///< Maximum number of simultaneous downloads.
 constexpr double retry_delay = 30.0; ///< In seconds.
 constexpr int blur_divisor = 12; ///< Image size divided by the blur radius.
-constexpr int blurred_size = 128; ///< Size of blurred images, which have no detail left whatever the displayed size.
+/** @brief Size of blurred images, which have no detail left whatever the displayed size. */
+constexpr int blurred_size = core::cover_sizes[1];
 
 /**
  * @brief Rounds up to a few fixed sizes, so that similar layouts share the same images.
@@ -28,11 +30,10 @@ constexpr int blurred_size = 128; ///< Size of blurred images, which have no det
  * @return Size to request from the server.
  */
 int size_for(float pixels) {
-    if(pixels <= 64.0f) return 64;
-    if(pixels <= 128.0f) return 128;
-    if(pixels <= 192.0f) return 192;
-    if(pixels <= 320.0f) return 320;
-    return 640;
+    for(const int size : core::cover_sizes) {
+        if(pixels <= static_cast<float>(size)) return size;
+    }
+    return *std::rbegin(core::cover_sizes);
 }
 }
 
@@ -81,25 +82,37 @@ const Image *ImageCache::get(core::AppState &state, const std::string &cover_art
     }
     ++in_flight;
 
-    std::string url;
+    std::string url, server;
     {
         std::lock_guard lock(state.session_mut);
         url = state.session.build_url("getCoverArt.view", {{"id", cover_art}, {"size", std::to_string(size)}});
+        server = state.session.server();
     }
+    // Blurred images are stored as received, and share the file of the sharp image of the same size.
+    std::string file = state.store_covers
+                           ? core::CoverStore::file_name(core::CoverStore::prefix(server), cover_art, size)
+                           : std::string();
 
-    state.threadpool.enqueue([&state, &cancel = cancel, key, blurred, url = std::move(url),
+    state.threadpool.enqueue([&state, &cancel = cancel, key, blurred, url = std::move(url), file = std::move(file),
                               request_generation = generation](net::SubsonicClient &client) {
         std::shared_ptr<unsigned char> decoded;
         int width = 0, height = 0;
 
         std::string data;
-        if(client.download(url, data, cancel)) {
+        const auto decode = [&] {
             int channels = 0;
             decoded.reset(stbi_load_from_memory(reinterpret_cast<const stbi_uc *>(data.data()),
                                                 static_cast<int>(data.size()), &width, &height, &channels, 4),
                           stbi_image_free);
-            if(decoded && blurred) blur_image(decoded.get(), width, height, std::max(width, height) / blur_divisor);
+            return decoded != nullptr;
+        };
+
+        // A damaged file is replaced by a new download.
+        const bool stored = !file.empty() && !cancel && state.cover_store.load(file, data) && decode();
+        if(!stored && client.download(url, data, cancel) && decode() && !file.empty()) {
+            state.cover_store.save(file, data);
         }
+        if(decoded && blurred) blur_image(decoded.get(), width, height, std::max(width, height) / blur_divisor);
 
         core::push_event(state, [key, request_generation, decoded, width, height](core::AppState &app) {
             app.images.finish(key, request_generation, decoded.get(), width, height);

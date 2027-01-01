@@ -4,7 +4,7 @@
  */
 
 #include "subsonic_auth.hpp"
-#include "core/credentials.hpp"
+#include "core/storage/credentials.hpp"
 #include "core/state.hpp"
 
 #include <iomanip>

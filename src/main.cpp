@@ -10,12 +10,12 @@
 #include <backends/imgui_impl_sdl3.h>
 #include <optional>
 
-#include "core/credentials.hpp"
+#include "core/storage/credentials.hpp"
 #include "net/subsonic_auth.hpp"
 #include "ui/rendering/redraw.hpp"
 #include "ui/shortcuts.hpp"
 #include "ui/window.hpp"
-#include "core/settings.hpp"
+#include "core/storage/settings.hpp"
 #include "core/state.hpp"
 
 #ifdef __GLIBC__
@@ -50,6 +50,10 @@ int main() {
         // Scoped to the try block so that the workers release their curl handles before curl_global_cleanup.
         subdromos::core::AppState state;
         subdromos::core::load_settings(state, subdromos::core::default_settings_path());
+        state.threadpool.enqueue([&state](subdromos::net::SubsonicClient &) {
+            state.cover_store.scan();
+            subdromos::ui::redraw::wake(); // The size is shown on the settings page
+        });
 
         std::optional<subdromos::core::Credentials> creds =
             subdromos::core::load_credentials(subdromos::core::default_credentials_path());

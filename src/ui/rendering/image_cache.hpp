@@ -45,7 +45,8 @@ void delete_texture(const Image &image);
  * @brief LRU cache of cover art, stored as OpenGL textures.
  *
  * The limit applies to memory. Must be used from the main thread only.
- * Downloads and decoding run on the thread pool.
+ * Downloads and decoding run on the thread pool. If state.store_covers is set, covers are read from
+ * state.cover_store when possible, and downloaded ones are added to it.
  */
 class ImageCache {
 public:

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Server credentials and private file storage.
+ * @brief Server credentials.
  */
 #pragma once
 
@@ -49,17 +49,7 @@ std::optional<Credentials> load_credentials(const std::filesystem::path &path);
 bool save_credentials(const Credentials &creds, const std::filesystem::path &path);
 
 /**
- * @brief Atomically replaces a file, which is readable by its owner only. Creates the parent directory
- * if needed.
- * @param path Destination file.
- * @param content New content.
- * @return true on success. On failure, the previous file is preserved.
- */
-bool write_private_file(const std::filesystem::path &path, const std::string &content);
-
-/**
- * @brief Returns the path of the credentials file, under XDG_CONFIG_HOME or ~/.config, falling back to
- * the current directory.
+ * @brief Returns the path of the credentials file, in config_directory().
  * @return The path.
  */
 std::filesystem::path default_credentials_path();

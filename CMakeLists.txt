@@ -136,11 +136,14 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
     
     src/core/collation.cpp
-    src/core/credentials.cpp
     src/core/library.cpp
-    src/core/settings.cpp
     src/core/state.cpp
     src/core/threadpool.cpp
+    src/core/storage/cover_store.cpp
+    src/core/storage/credentials.cpp
+    src/core/storage/disk_cache.cpp
+    src/core/storage/files.cpp
+    src/core/storage/settings.cpp
     
     src/audio/player.cpp
     src/audio/track_stream.cpp

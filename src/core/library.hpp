@@ -129,6 +129,10 @@ struct Library {
     bool starting_shuffled = false; ///< The artist in starting will be shuffled. Unused for other kinds.
     std::string play_error; ///< Why the last play_collection() call failed.
 
+    bool checking_covers = false; ///< update_stored_covers() is in progress.
+    std::chrono::steady_clock::time_point next_cover_check =
+        std::chrono::steady_clock::time_point::min(); ///< When update_stored_covers() may run again.
+
     std::uint64_t generation = 0; ///< Incremented on reset to discard outdated responses.
 
     /** @brief Discards all content and invalidates the requests in progress. */
@@ -159,6 +163,17 @@ void update_artists(AppState &state);
  * @param state Application state.
  */
 void update_playlists(AppState &state);
+
+/**
+ * @brief Deletes the covers of AppState::cover_store that the server no longer uses, because the item was removed or
+ * its cover replaced. To be called on every frame while logged in.
+ *
+ * Runs in the background once per CoverStore::check_interval. As names of files cannot be converted back to
+ * identifiers, the lists of the server are requested until all files are found in them. Nothing is deleted if a
+ * request fails. Has no effect if AppState::store_covers is not set. Main thread only.
+ * @param state Application state.
+ */
+void update_stored_covers(AppState &state);
 
 /**
  * @brief Fetches the lyrics of a song into Library::lyrics, unless they are already there. To be called on
