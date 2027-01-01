@@ -14,7 +14,7 @@
     </p>
   </description>
   
-  <launchable type="desktop-id">subdromos.desktop</launchable>
+  <launchable type="desktop-id">org.cocosilex.subdromos.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <image>https://screenshot</image>
@@ -26,4 +26,11 @@
       <image>https://addscreenshot2</image>
     </screenshot>
   </screenshots>
+
+  <developer id="org.cocosilex">
+    <name>cocosilex</name>
+  </developer>
+  <url type="homepage">https://subdromos.cocosilex.org</url>
+  <url type="contribute">https://github.com/cocosilex/subdromos</url>
+  <url type="bugtracker">https://github.com/cocosilex/subdromos/issues</url>
 </component>

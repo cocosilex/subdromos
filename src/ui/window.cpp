@@ -58,7 +58,7 @@ void set_window_icon(SDL_Window *window) {
 
 Window::Window(const std::string &title, int width, int height, core::AppState &state) : state_(state) {
     // Lets the desktop environment associate the window with the application.
-    SDL_SetAppMetadata("subdromos", nullptr, "subdromos");
+    SDL_SetAppMetadata("subdromos", nullptr, "org.cocosilex.subdromos");
 
     if(!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(std::string("SDL_Init error: ") + SDL_GetError());

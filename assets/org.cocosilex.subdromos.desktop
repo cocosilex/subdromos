@@ -3,5 +3,6 @@ Name=subdromos
 Type=Application
 Terminal=false
 Exec=subdromos
+Icon=org.cocosilex.subdromos
 Comment=Lightweight Navidrome / OpenSubsonic client
 Categories=Audio;Music;Player;
