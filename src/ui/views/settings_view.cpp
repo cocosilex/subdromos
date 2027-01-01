@@ -600,7 +600,7 @@ void cover_limit_row(core::AppState &state) {
     if(unit_chosen || (input.edited && !typing && !choosing_unit)) apply_cover_limit(state);
 
     draw_row_text(state, ImVec2(pos.x + row_padding, pos.y), start.x - pos.x - row_padding * 2.0f, "Space limit",
-                  state.cover_store.limit() == 0 ? "No limit" : "The oldest covers are deleted first, 0 for no limit");
+                  state.cover_store.limit() == 0 ? "No limit" : "Unused covers are deleted first, 0 for no limit");
     ImGui::SetCursorScreenPos(pos);
     ImGui::Dummy(ImVec2(width, row_height));
 }

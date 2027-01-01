@@ -13,14 +13,6 @@
 
 namespace subdromos::core::parsing {
 /**
- * @brief Reads a string without throwing.
- * @param object JSON object.
- * @param key Member name.
- * @return The string or number as text, or an empty string if missing or of another type.
- */
-std::string text(const nlohmann::json &object, const char *key);
-
-/**
  * @brief Finds response[outer][inner]. Servers may omit empty lists.
  * @param response Server response.
  * @param outer Name of the enclosing object.

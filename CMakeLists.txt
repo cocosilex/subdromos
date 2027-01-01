@@ -138,7 +138,6 @@ add_executable(${PROJECT_NAME}
     src/core/state.cpp
     src/core/threadpool.cpp
     src/core/library/collation.cpp
-    src/core/library/cover_check.cpp
     src/core/library/lists.cpp
     src/core/library/pages.cpp
     src/core/library/parsing.cpp

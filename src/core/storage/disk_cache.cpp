@@ -16,22 +16,24 @@
 #include <vector>
 
 namespace subdromos::core {
-DiskCache::DiskCache(std::filesystem::path directory, std::chrono::hours max_age, std::uintmax_t limit)
-    : directory(std::move(directory)), max_age(max_age), limit_bytes(limit) {}
+DiskCache::DiskCache(std::filesystem::path directory, std::chrono::hours max_unused, std::uintmax_t limit)
+    : directory(std::move(directory)), max_unused(max_unused), limit_bytes(limit) {}
 
 bool DiskCache::load(const std::string &name, std::string &data) const {
     data.clear();
     if(directory.empty()) return false;
 
     const std::filesystem::path path = directory / name;
-    std::error_code code;
-    const auto modified = std::filesystem::last_write_time(path, code);
-    if(code || FileClock::now() - modified > max_age) return false;
-
     std::ifstream file(path, std::ios::binary);
     if(!file.is_open()) return false;
     data.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-    return !file.bad() && !data.empty();
+    if(file.bad() || data.empty()) return false;
+
+    // The modification time is the one of the last use, as access times are not reliable. If this fails, the file is
+    // only deleted sooner.
+    std::error_code code;
+    std::filesystem::last_write_time(path, FileClock::now(), code);
+    return true;
 }
 
 void DiskCache::save(const std::string &name, const std::string &data) {
@@ -48,7 +50,11 @@ void DiskCache::save(const std::string &name, const std::string &data) {
     used = used - std::min<std::uintmax_t>(previous, used) + data.size();
     // Leaves some room, so that the directory is not read again for each new file.
     const std::uintmax_t limit = limit_bytes;
-    if(limit > 0 && used > limit) trim(limit / 10 * 9);
+    if(limit > 0 && used > limit) {
+        trim(limit / 10 * 9);
+    } else if(FileClock::now() >= next_cleanup) {
+        apply_limit();
+    }
 }
 
 void DiskCache::scan() {
@@ -72,7 +78,7 @@ void DiskCache::trim(std::uintmax_t target) {
     /** @brief A stored file. */
     struct File {
         std::filesystem::path path; ///< Location.
-        std::filesystem::file_time_type modified; ///< Time of the download.
+        std::filesystem::file_time_type last_used; ///< Time of the last use.
         std::uintmax_t size; ///< In bytes.
     };
     std::vector<File> files;
@@ -85,23 +91,20 @@ void DiskCache::trim(std::uintmax_t target) {
         if(!it->is_regular_file(file_code)) continue;
         const std::uintmax_t size = it->file_size(file_code);
         if(file_code) continue;
-        const auto modified = it->last_write_time(file_code);
+        const auto last_used = it->last_write_time(file_code);
         if(file_code) continue;
-        files.push_back({it->path(), modified, size});
+        files.push_back({it->path(), last_used, size});
         total += size;
     }
     if(code && code != std::errc::no_such_file_or_directory) {
         std::cerr << "[WARN] Cannot read a cache: " << code.message() << "\n";
     }
 
-    std::sort(files.begin(), files.end(), [](const File &a, const File &b) { return a.modified < b.modified; });
+    std::sort(files.begin(), files.end(), [](const File &a, const File &b) { return a.last_used < b.last_used; });
     const auto now = FileClock::now();
     for(const File &file : files) {
         // With a target of 0, empty files left by a failure are deleted too.
-        const bool recent = now - file.modified <= max_age;
-        if(target > 0 && total <= target && recent) break;
-        // Empty files are markers, whose deletion would save no space.
-        if(target > 0 && file.size == 0 && recent) continue;
+        if(target > 0 && total <= target && now - file.last_used <= max_unused) break;
         std::filesystem::remove(file.path, code);
         if(code) {
             std::cerr << "[WARN] Cannot delete a cached file: " << code.message() << "\n";
@@ -110,6 +113,7 @@ void DiskCache::trim(std::uintmax_t target) {
         total -= file.size;
     }
     used = total;
+    next_cleanup = now + cleanup_interval;
 }
 
 }

@@ -89,9 +89,7 @@ const Image *ImageCache::get(core::AppState &state, const std::string &cover_art
         server = state.session.server();
     }
     // Blurred images are stored as received, and share the file of the sharp image of the same size.
-    std::string file = state.store_covers
-                           ? core::CoverStore::file_name(core::CoverStore::prefix(server), cover_art, size)
-                           : std::string();
+    std::string file = state.store_covers ? core::CoverStore::file_name(server, cover_art, size) : std::string();
 
     state.threadpool.enqueue([&state, &cancel = cancel, key, blurred, url = std::move(url), file = std::move(file),
                               request_generation = generation](net::SubsonicClient &client) {

@@ -129,10 +129,6 @@ struct Library {
     bool starting_shuffled = false; ///< The artist in starting will be shuffled. Unused for other kinds.
     std::string play_error; ///< Why the last play_collection() call failed.
 
-    bool checking_covers = false; ///< update_stored_covers() is in progress.
-    std::chrono::steady_clock::time_point next_cover_check =
-        std::chrono::steady_clock::time_point::min(); ///< When update_stored_covers() may run again.
-
     std::uint64_t generation = 0; ///< Incremented on reset to discard outdated responses.
 
     /** @brief Discards all content and invalidates the requests in progress. */

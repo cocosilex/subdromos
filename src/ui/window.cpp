@@ -22,7 +22,6 @@
 #include <string_view>
 #include <vector>
 
-#include "core/library/cover_check.hpp"
 #include "core/state.hpp"
 #include "lucide.hpp"
 #include "plus_jakarta_sans.hpp"
@@ -203,7 +202,6 @@ void Window::render_ui(core::AppState &state) {
         return;
     }
 
-    core::update_stored_covers(state);
     animate_panels(state);
 
     ImGuiViewport *viewport = ImGui::GetMainViewport();

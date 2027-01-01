@@ -13,6 +13,20 @@
 namespace subdromos::core::parsing {
 namespace {
 /**
+ * @brief Reads a string without throwing.
+ * @param object JSON object.
+ * @param key Member name.
+ * @return The string or number as text, or an empty string if missing or of another type.
+ */
+std::string text(const nlohmann::json &object, const char *key) {
+    const auto it = object.find(key);
+    if(it == object.end()) return {};
+    if(it->is_string()) return it->get<std::string>();
+    if(it->is_number()) return it->dump();
+    return {};
+}
+
+/**
  * @brief Reads a number without throwing.
  * @param object JSON object.
  * @param key Member name.
@@ -30,14 +44,6 @@ float number(const nlohmann::json &object, const char *key) {
  * @return The value, or 0 if missing or not a number.
  */
 int integer(const nlohmann::json &object, const char *key) { return static_cast<int>(number(object, key)); }
-}
-
-std::string text(const nlohmann::json &object, const char *key) {
-    const auto it = object.find(key);
-    if(it == object.end()) return {};
-    if(it->is_string()) return it->get<std::string>();
-    if(it->is_number()) return it->dump();
-    return {};
 }
 
 const nlohmann::json *find_list(const nlohmann::json &response, const char *outer, const char *inner) {
