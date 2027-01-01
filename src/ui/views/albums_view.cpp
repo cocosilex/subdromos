@@ -3,7 +3,7 @@
  * @brief Album pages.
  */
 
-#include "core/library.hpp"
+#include "core/library/library.hpp"
 #include "core/state.hpp"
 #include "ui/components/library_widgets.hpp"
 #include "ui/style/icons.hpp"

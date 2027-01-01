@@ -4,7 +4,7 @@
  */
 
 #include "core/state.hpp"
-#include "net/subsonic_auth.hpp"
+#include "net/requests.hpp"
 #include "ui/components/widgets.hpp"
 #include "ui/style/icons.hpp"
 #include "ui/style/theme.hpp"
@@ -106,7 +106,7 @@ void render_login(core::AppState &state) {
 
         if(submit && !state.is_authenticating) {
             state.error_message.clear();
-            net::auth::login(state);
+            net::login(state);
         }
     }
 

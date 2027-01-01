@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "core/library.hpp"
+#include "core/library/library.hpp"
 #include "core/state.hpp"
 
 #include <cstddef>

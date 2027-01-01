@@ -135,10 +135,14 @@ endforeach()
 add_executable(${PROJECT_NAME}
     src/main.cpp
     
-    src/core/collation.cpp
-    src/core/library.cpp
     src/core/state.cpp
     src/core/threadpool.cpp
+    src/core/library/collation.cpp
+    src/core/library/cover_check.cpp
+    src/core/library/lists.cpp
+    src/core/library/pages.cpp
+    src/core/library/parsing.cpp
+    src/core/library/playback.cpp
     src/core/storage/cover_store.cpp
     src/core/storage/credentials.cpp
     src/core/storage/disk_cache.cpp
@@ -149,7 +153,8 @@ add_executable(${PROJECT_NAME}
     src/audio/track_stream.cpp
     
     src/net/subsonic_client.cpp
-    src/net/subsonic_auth.cpp
+    src/net/md5.cpp
+    src/net/requests.cpp
     src/net/subsonic_session.cpp
     
     src/ui/window.cpp

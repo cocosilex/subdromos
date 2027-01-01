@@ -7,7 +7,7 @@
 #include "audio/player.hpp"
 #include "core/storage/cover_store.hpp"
 #include "core/storage/credentials.hpp"
-#include "core/library.hpp"
+#include "core/library/library.hpp"
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
 #include "ui/rendering/animation.hpp"

@@ -4,7 +4,7 @@
  */
 
 #include "imgui.h"
-#include "core/library.hpp"
+#include "core/library/library.hpp"
 #include "ui/components/components.hpp"
 #include "ui/components/widgets.hpp"
 #include "ui/style/icons.hpp"

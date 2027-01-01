@@ -5,7 +5,7 @@
 
 #include "cover_store.hpp"
 #include "files.hpp"
-#include "net/subsonic_auth.hpp"
+#include "net/md5.hpp"
 
 #include <iostream>
 #include <system_error>
@@ -20,10 +20,10 @@ std::filesystem::path default_covers_path() {
 CoverStore::CoverStore(std::filesystem::path directory)
     : DiskCache(std::move(directory), max_age, default_limit_mb * megabyte) {}
 
-std::string CoverStore::prefix(const std::string &server) { return net::auth::md5_hash(server).substr(0, 12) + '-'; }
+std::string CoverStore::prefix(const std::string &server) { return net::md5_hash(server).substr(0, 12) + '-'; }
 
 std::string CoverStore::file_name(const std::string &prefix, const std::string &cover_art, int size) {
-    return prefix + net::auth::md5_hash(cover_art + '\n' + std::to_string(size));
+    return prefix + net::md5_hash(cover_art + '\n' + std::to_string(size));
 }
 
 std::filesystem::path CoverStore::check_file(const std::string &prefix) const {

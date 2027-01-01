@@ -38,7 +38,7 @@ All code must be documented with Doxygen comments.
 - Run blocking network work through `state.threadpool.enqueue`. Return results with `core::push_event`, which also wakes the main loop.
 - Access `state.session` under `session_mut`.
 - Keep `threadpool` the last member of `AppState`. Destroy `AppState` before `curl_global_cleanup`.
-- For API calls, follow `fetch_list` in `core/library.cpp`, including its `generation` check.
+- For API calls, follow `fetch_list` in `net/requests.hpp`, including its `generation` check.
 - Workers must not throw on unexpected JSON.
 
 ## Audio

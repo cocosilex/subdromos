@@ -22,6 +22,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/library/cover_check.hpp"
 #include "core/state.hpp"
 #include "lucide.hpp"
 #include "plus_jakarta_sans.hpp"

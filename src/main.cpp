@@ -11,7 +11,7 @@
 #include <optional>
 
 #include "core/storage/credentials.hpp"
-#include "net/subsonic_auth.hpp"
+#include "net/requests.hpp"
 #include "ui/rendering/redraw.hpp"
 #include "ui/shortcuts.hpp"
 #include "ui/window.hpp"
@@ -63,7 +63,7 @@ int main() {
             state.creds.server_url = creds.value().server_url;
             state.creds.username = creds.value().username;
             creds.value().wipe();
-            subdromos::net::auth::login(state);
+            subdromos::net::login(state);
         }
 
         subdromos::ui::Window window("subdromos", 1920, 1080, state);
