@@ -28,7 +28,7 @@ include(FetchContent)
 FetchContent_Declare(
     nlohmann_json
     GIT_REPOSITORY https://github.com/nlohmann/json.git
-    GIT_TAG        v3.11.3
+    GIT_TAG        9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03 # v3.11.3
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
@@ -45,6 +45,7 @@ FetchContent_MakeAvailable(miniaudio_source)
 FetchContent_Declare(
     stb_image_source
     URL https://raw.githubusercontent.com/nothings/stb/21866938dc8288aec83f31bb02e655a0d3847cd7/stb_image.h
+    URL_HASH SHA256=dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
     DOWNLOAD_NO_EXTRACT TRUE
 )
 FetchContent_MakeAvailable(stb_image_source)

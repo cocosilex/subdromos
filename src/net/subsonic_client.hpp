@@ -30,21 +30,10 @@ public:
     /** @brief Releases the curl handle. */
     ~SubsonicClient();
 
-    /** @brief Not copyable, as the handle has a single owner. */
+    /** @brief Not copyable or movable, as the handle has a single owner. */
     SubsonicClient(const SubsonicClient &) = delete;
     /** @brief Not copy assignable. */
     SubsonicClient &operator=(const SubsonicClient &) = delete;
-    /**
-     * @brief Move constructor. Declared but not defined.
-     * @param other Source.
-     */
-    SubsonicClient(SubsonicClient &&other) noexcept;
-    /**
-     * @brief Move assignment. Declared but not defined.
-     * @param other Source.
-     * @return This client.
-     */
-    SubsonicClient &operator=(SubsonicClient &&other) noexcept;
 
     /**
      * @brief Performs an API request.
@@ -61,12 +50,6 @@ public:
      * @return true if the server accepted it.
      */
     bool ping(const std::string &url, std::string &error);
-    /**
-     * @brief Not implemented, artists are loaded by core::update_artists().
-     * @param response Unused.
-     * @return Always false.
-     */
-    bool get_artists(std::string &response);
 
     /**
      * @brief Downloads a media file into memory. The flag given to the constructor is not used.

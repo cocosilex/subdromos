@@ -33,7 +33,6 @@
 
 namespace subdromos::ui {
 namespace {
-// ImGui stores the source index of a glyph in 4 bits.
 constexpr int max_sources = 15; ///< ImGui stores the source index of a glyph in 4 bits.
 
 /**

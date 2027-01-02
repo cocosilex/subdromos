@@ -57,11 +57,6 @@ std::optional<nlohmann::json> SubsonicClient::request(const std::string &url, st
 
 bool SubsonicClient::ping(const std::string &url, std::string &error) { return request(url, error).has_value(); }
 
-bool SubsonicClient::get_artists(std::string &response) {
-    // Not implemented: artists are loaded by core::update_artists.
-    return false;
-}
-
 size_t SubsonicClient::write_cb(void *contents, size_t size, size_t nbelts, void *userp) {
     size_t total_size = nbelts * size;
 
@@ -99,6 +94,9 @@ bool SubsonicClient::get(const std::string &url, std::string &out) {
     if(!curl_ || (cancel_ && *cancel_)) return false;
 
     prepare(url, cancel_);
+    // Accepts all formats supported by curl, which decompresses the response. Not used for media: it is already
+    // compressed, and the announced size must be the one of the file.
+    curl_easy_setopt(curl_, CURLOPT_ACCEPT_ENCODING, "");
     curl_easy_setopt(curl_, CURLOPT_WRITEFUNCTION, SubsonicClient::write_cb);
     curl_easy_setopt(curl_, CURLOPT_WRITEDATA, &out);
 

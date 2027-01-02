@@ -204,18 +204,17 @@ private:
     std::atomic<ma_uint64> position_frames{0}; ///< Playback position in frames.
     std::atomic<ma_uint64> length_frames{0}; ///< Track length in frames, 0 if unknown.
     std::atomic<ma_uint32> sample_rate{0}; ///< In Hz, 0 when no track is loaded.
-    // A semaphore is used because the audio callback must signal the worker without locking.
-    std::counting_semaphore<> wake{
-        0}; ///< Wakes the worker. A semaphore lets the audio callback signal it without locking.
+    /** @brief Wakes the worker. A semaphore lets the audio callback signal it without locking. */
+    std::counting_semaphore<> wake{0};
 
-    // Set by the audio callback on buffer underrun. Silence is played until the worker has
-    // buffered enough frames and clears the flag.
-    std::atomic<bool> starved{
-        true}; ///< Set on buffer underrun: silence is played until the worker has buffered enough.
+    /**
+     * @brief Set by the audio callback on buffer underrun. Silence is played until the worker has buffered enough
+     * frames and clears the flag.
+     */
+    std::atomic<bool> starved{true};
     std::atomic<bool> decoding_finished{false}; ///< All remaining frames are in the buffer.
 
-    // Ring buffer of decoded frames, written by the worker and read by the audio callback.
-    ma_pcm_rb buffer{}; ///< Decoded frames, written by the worker and read by the audio callback.
+    ma_pcm_rb buffer{}; ///< Ring buffer of decoded frames, written by the worker and read by the audio callback.
 
     // Accessed by the worker thread only, with the exception of stream.cancel().
     TrackStream stream; ///< Encoded data of the current track.
