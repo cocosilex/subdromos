@@ -31,16 +31,16 @@ void load_artist(AppState &state, const Collection &artist) {
         state, net::build_url(state, "getArtist.view", {{"id", artist.ref.id}}), "artist", "album",
         parsing::parse_album,
         [ref = artist.ref](AppState &app, std::vector<Collection> albums, std::size_t, const std::string &error) {
-            OpenedArtist &opened = app.library.opened_artist;
+            OpenedArtist &page = app.library.opened_artist;
             // Another page was opened in the meantime.
-            if(opened.info.ref != ref) return;
+            if(page.info.ref != ref) return;
 
-            opened.loading = false;
+            page.loading = false;
             if(error.empty()) {
-                opened.albums = std::move(albums);
-                sort_by_name(opened.albums, [](const Collection &album) -> const std::string & { return album.name; });
-            } else if(opened.albums.empty()) {
-                opened.error = error;
+                page.albums = std::move(albums);
+                sort_by_name(page.albums, [](const Collection &album) -> const std::string & { return album.name; });
+            } else if(page.albums.empty()) {
+                page.error = error;
             }
         });
 }
@@ -82,15 +82,15 @@ void load_collection(AppState &state, Collection collection) {
     net::fetch_songs(
         state, collection.ref,
         [member, ref = collection.ref](AppState &app, std::vector<Song> songs, std::size_t, const std::string &error) {
-            OpenedCollection &opened = app.library.*member;
+            OpenedCollection &page = app.library.*member;
             // Another page was opened in the meantime.
-            if(opened.info.ref != ref) return;
+            if(page.info.ref != ref) return;
 
-            opened.loading = false;
+            page.loading = false;
             if(error.empty()) {
-                opened.songs = std::move(songs);
-            } else if(opened.songs.empty()) {
-                opened.error = error;
+                page.songs = std::move(songs);
+            } else if(page.songs.empty()) {
+                page.error = error;
             }
         });
 }

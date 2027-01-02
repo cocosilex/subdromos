@@ -56,6 +56,14 @@ All code must be documented with Doxygen comments.
 - Draw cover art with `components::draw_cover`, on every frame it is visible.
 - Release textures while the OpenGL context still exists.
 
+## Navigation
+
+- The displayed page is `state.pages.current()`, see `core/page_history.hpp`. Never keep it elsewhere.
+- Open a main page with `state.pages.open`, and an album, artist or playlist with `core::open_collection`. To only load its content again, use `core::load_collection`.
+- Return with `core::go_back` and `core::go_forward`, which also reload content that was replaced. Do not call `PageHistory::back` or `forward` directly.
+- Use `PageHistory::reset` only when logging in or out.
+- To add a page, extend `core::View`, `Page::title` and the switch in `ui/window.cpp`. If it displays a collection, also extend `Page::has_collection` and `restore_page` in `core/library/pages.cpp`.
+
 ## Persistence and security
 
 - Write settings and credentials with `write_private_file`, keeping them in separate files.
