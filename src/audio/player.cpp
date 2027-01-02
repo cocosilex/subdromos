@@ -552,7 +552,8 @@ void Player::stop_playback() {
 void Player::handle_end_of_stream() {
     std::lock_guard lock(mut);
     // A skip or stop issued as the track ends must not advance the queue a second time.
-    if(load_requested || seek_requested || wanted_state == State::Stopped) return;
+    // Neither must a pause: the audio callback signals the end again once playback resumes.
+    if(load_requested || seek_requested || wanted_state != State::Playing) return;
 
     if(stream.failed()) {
         last_error = "The connection was lost";

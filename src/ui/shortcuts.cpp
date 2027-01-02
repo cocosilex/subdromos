@@ -60,6 +60,7 @@ bool handle_ctrl(core::AppState &state, const SDL_KeyboardEvent &key) {
             return true;
         case SDLK_UP:
         case SDLK_DOWN:
+            if(!state.volume_unsaved) state.remember_volume(); // Only when the key is pressed, not while it is held
             player.set_volume(player.volume() + (key.key == SDLK_UP ? volume_step : -volume_step));
             state.volume_unsaved = true;
             return true;

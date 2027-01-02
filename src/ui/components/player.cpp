@@ -224,9 +224,9 @@ void render_volume(core::AppState &state, ImVec2 bar, float bar_width, float hei
     }
 
     ImGui::SetCursorScreenPos(ImVec2(x + button + 6.0f, center_y - 8.0f));
-    if(slim_slider(state, "##Volume", volume, slider_width)) {
-        state.music_player.set_volume(volume);
-    }
+    const bool changed = slim_slider(state, "##Volume", volume, slider_width);
+    if(ImGui::IsItemActivated()) state.remember_volume(); // Before the first change of a drag
+    if(changed) state.music_player.set_volume(volume);
     // Save only when the slider is released, not continuously while dragging.
     if(ImGui::IsItemDeactivated()) {
         core::save_settings(state, core::default_settings_path());

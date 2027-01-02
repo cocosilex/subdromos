@@ -117,11 +117,19 @@ struct AppState {
      */
     bool uses_glass() const { return theme_options.glass && glass.available(); }
 
-    /** @brief Mutes, or restores the previous volume. Does not save the settings. Main thread only. */
-    void toggle_mute() {
+    /**
+     * @brief Remembers the volume restored when unmuting, unless it is 0. Must be called before the user starts
+     * changing the volume, and not during the change, which may pass through low values. Main thread only.
+     */
+    void remember_volume() {
         const float volume = music_player.volume();
         if(volume > 0.0f) volume_before_mute = volume;
-        music_player.set_volume(volume > 0.0f ? 0.0f : volume_before_mute);
+    }
+
+    /** @brief Mutes, or restores the previous volume. Does not save the settings. Main thread only. */
+    void toggle_mute() {
+        remember_volume();
+        music_player.set_volume(music_player.volume() > 0.0f ? 0.0f : volume_before_mute);
     }
 
     /**
@@ -150,11 +158,13 @@ struct AppState {
     bool is_authenticating = false; ///< A login request is in progress.
     Credentials creds; ///< Login form input, wiped after a successful login.
 
+    static constexpr int worker_count = 4; ///< Number of network workers. Covers must not use all of them.
+
     /**
      * @brief Network workers. Must remain the last member: it is destroyed first, so that the workers are
      * joined while the objects they use are still alive.
      */
-    core::ThreadPool threadpool{2};
+    core::ThreadPool threadpool{worker_count};
 };
 
 /**

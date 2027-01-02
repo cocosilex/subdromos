@@ -18,7 +18,9 @@
 
 namespace subdromos::ui {
 namespace {
-constexpr int max_in_flight = 4; ///< Maximum number of simultaneous downloads.
+/** @brief Maximum number of simultaneous downloads. Leaves a worker for the other requests if the server is slow. */
+constexpr int max_in_flight = core::AppState::worker_count - 1;
+static_assert(max_in_flight > 0);
 constexpr double retry_delay = 30.0; ///< In seconds.
 constexpr int blur_divisor = 12; ///< Image size divided by the blur radius.
 /** @brief Size of blurred images, which have no detail left whatever the displayed size. */

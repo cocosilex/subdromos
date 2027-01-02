@@ -4,6 +4,7 @@
  */
 
 #include "ui/rendering/glass.hpp"
+#include "ui/rendering/frame_diff.hpp"
 
 #include <SDL3/SDL_video.h>
 
@@ -209,9 +210,11 @@ void Glass::configure(const ImDrawCmd &command, int slot, bool reuse, const std:
 
 void Glass::render(const ImDrawList *, const ImDrawCmd *command) {
     const Panel &panel = *static_cast<const Panel *>(command->UserCallbackData);
-    const ImGuiIO &io = ImGui::GetIO();
-    const float scale = io.DisplayFramebufferScale.x;
-    const float width = std::floor(io.DisplaySize.x * scale), height = std::floor(io.DisplaySize.y * scale);
+    const ImDrawData &data = *ImGui::GetDrawData();
+    const float scale = data.FramebufferScale.x;
+    // The size must be the one of the viewport, otherwise the panel is shifted with a fractional scale.
+    const Region frame = frame_region(data);
+    const float width = static_cast<float>(frame.right), height = static_cast<float>(frame.bottom);
 
     /** @brief Rectangle in framebuffer pixels. OpenGL starts from the bottom of the window. */
     struct Area {
