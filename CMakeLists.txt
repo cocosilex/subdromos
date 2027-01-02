@@ -181,7 +181,12 @@ add_executable(${PROJECT_NAME}
     src/ui/views/artists_view.cpp
     src/ui/views/songs_view.cpp
     src/ui/views/playlists_view.cpp
-    src/ui/views/settings_view.cpp
+    src/ui/views/settings/settings_view.cpp
+    src/ui/views/settings/settings_widgets.cpp
+    src/ui/views/settings/appearance.cpp
+    src/ui/views/settings/system.cpp
+    src/ui/views/settings/shortcuts.cpp
+    src/ui/views/settings/about.cpp
 )
 
 target_sources(${PROJECT_NAME} PRIVATE
