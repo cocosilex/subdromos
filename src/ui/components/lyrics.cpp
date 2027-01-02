@@ -22,7 +22,7 @@ namespace subdromos::ui::components {
 namespace {
 constexpr std::size_t no_line = static_cast<std::size_t>(-1); ///< No line is being sung.
 constexpr float line_size = 17.0f; ///< Font size of the lines.
-constexpr float current_size = 22.0f; ///< Font size of the line being sung.
+constexpr float current_size = 26.0f; ///< Font size of the line being sung.
 constexpr float line_gap = 14.0f; ///< Space between lines.
 constexpr float anchor = 0.38f; ///< Height at which the line being sung is kept, relative to the panel.
 constexpr float edge_fade = 60.0f; ///< Distance from the edges over which lines fade out.
@@ -61,6 +61,7 @@ void transform_vertices(int first_vertex, ImVec2 from, ImVec2 to, float scale) {
 
 /**
  * @brief Draws wrapped text, blurred by superimposing faint copies around its position.
+ * @param font Font.
  * @param pos Top left corner, not rounded to whole pixels.
  * @param size Font size, from line_size to current_size.
  * @param color Color, including the opacity of the result.
@@ -68,7 +69,8 @@ void transform_vertices(int first_vertex, ImVec2 from, ImVec2 to, float scale) {
  * @param full_width Width of the lines at current_size.
  * @param blur Standard deviation in pixels. The text is sharp below 0.3.
  */
-void draw_soft_text(ImVec2 pos, float size, ImVec4 color, const std::string &text, float full_width, float blur) {
+void draw_soft_text(ImFont *font, ImVec2 pos, float size, ImVec4 color, const std::string &text, float full_width,
+                    float blur) {
     ImDrawList *draw = ImGui::GetWindowDrawList();
     // Intermediate sizes are scaled from the largest one, as glyphs only exist at whole sizes.
     const float font_size = size <= line_size ? line_size : current_size;
@@ -79,7 +81,7 @@ void draw_soft_text(ImVec2 pos, float size, ImVec4 color, const std::string &tex
     const auto copy = [&](float x, float y, float opacity) {
         const ImU32 shade = ImGui::GetColorU32(ImVec4(color.x, color.y, color.z, opacity));
         const int first = draw->VtxBuffer.Size;
-        draw->AddText(ImGui::GetFont(), font_size, base, shade, text.c_str(), nullptr, wrap_width);
+        draw->AddText(font, font_size, base, shade, text.c_str(), nullptr, wrap_width);
         // Moved afterwards, as ImGui rounds the position of the text.
         transform_vertices(first, ImVec2(0.0f, 0.0f), ImVec2(x, y), 1.0f);
     };
@@ -200,7 +202,7 @@ void render_lines(core::AppState &state, const core::Lyrics &lyrics) {
         for(std::size_t i = 0; i < lyrics.lines.size(); ++i) {
             const char *text = lyrics.lines[i].text.c_str();
             view.lines[i].height =
-                std::max(ImGui::GetFont()->CalcTextSizeA(current_size, FLT_MAX, width, text).y, current_size);
+                std::max(state.fonts.bold->CalcTextSizeA(current_size, FLT_MAX, width, text).y, current_size);
         }
     }
     ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -267,7 +269,7 @@ void render_lines(core::AppState &state, const core::Lyrics &lyrics) {
         ImVec4 color = state.active_theme.text_important;
         color.w = (rest + (1.0f - rest) * line.emphasis.value) * edge;
         const float blur = std::min(line.distance.value * 0.35f, 1.3f) * (1.0f - line.emphasis.value) * view.focus;
-        draw_soft_text(ImVec2(origin.x, screen_y), size, color, text, width, blur);
+        draw_soft_text(state.fonts.bold, ImVec2(origin.x, screen_y), size, color, text, width, blur);
     }
 
     // The final height is used, as the scrolling range must not change during animations.

@@ -13,6 +13,7 @@ namespace subdromos::ui::theme {
 /** @brief Fonts loaded by the window. */
 struct Fonts {
     ImFont *regular = nullptr; ///< Text font.
+    ImFont *bold = nullptr; ///< Font of the lyrics.
     ImFont *icons = nullptr; ///< Icon font, see ui/style/icons.hpp.
 };
 

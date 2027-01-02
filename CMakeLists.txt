@@ -118,6 +118,7 @@ function(embed_font name source)
 endfunction()
 
 embed_font(plus_jakarta_sans "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/PlusJakartaSans-Regular.ttf")
+embed_font(plus_jakarta_sans_bold "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/PlusJakartaSans-Bold.ttf")
 embed_font(lucide "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/lucide-subset.ttf")
 
 # Embeds the application icon into build/generated/app_icon_<size>.hpp, which defines app_icon_<size>_png.
@@ -193,6 +194,7 @@ add_executable(${PROJECT_NAME}
 
 target_sources(${PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/generated/plus_jakarta_sans.hpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/plus_jakarta_sans_bold.hpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/lucide.hpp"
 )
 

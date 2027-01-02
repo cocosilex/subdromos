@@ -25,6 +25,7 @@
 #include "core/state.hpp"
 #include "lucide.hpp"
 #include "plus_jakarta_sans.hpp"
+#include "plus_jakarta_sans_bold.hpp"
 #include "window.hpp"
 #include "ui/style/app_icon.hpp"
 #include "ui/rendering/redraw.hpp"
@@ -383,6 +384,11 @@ void Window::setup_imgui_theme(core::AppState &state) {
         theme::text_normal_size, &config);
 
     fallback_fonts_.merge_into(state.fonts.regular);
+
+    state.fonts.bold = io.Fonts->AddFontFromMemoryCompressedTTF(
+        font_plus_jakarta_sans_bold_compressed_data, static_cast<int>(font_plus_jakarta_sans_bold_compressed_size),
+        theme::text_normal_size, &config);
+    fallback_fonts_.merge_into(state.fonts.bold); // Lyrics use all scripts too
 
     state.fonts.icons = io.Fonts->AddFontFromMemoryCompressedTTF(
         font_lucide_compressed_data, static_cast<int>(font_lucide_compressed_size), theme::text_normal_size, &config);
