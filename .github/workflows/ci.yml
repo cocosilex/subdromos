@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push cancels the run of the previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The oldest supported versions of the dependencies.
+  debian:
+    name: Debian 13
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 20
+    steps:
+      - name: Install the dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git cmake make g++ \
+            libsdl3-dev libcurl4-openssl-dev libssl-dev libfontconfig-dev libgl-dev libegl-dev
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Build
+        run: cmake --build build -j$(nproc)
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  # The latest versions. Also checks the documentation and formatting, whose result depends on the version of the tools.
+  arch:
+    name: Arch Linux
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      - name: Install the dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake sdl3 curl openssl fontconfig libglvnd \
+            doxygen clang
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Build
+        run: cmake --build build -j$(nproc)
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Check the documentation
+        if: ${{ !cancelled() }}
+        run: cmake --build build --target docs
+      - name: Check the formatting
+        if: ${{ !cancelled() }}
+        run: find src tests -name '*.[ch]pp' -exec clang-format --dry-run --Werror {} +
