@@ -55,7 +55,7 @@ bool queue_row(core::AppState &state, const audio::Track &track, bool current) {
         if(hovered) {
             draw_play_symbol(center, IM_COL32_WHITE);
         } else {
-            draw_playing_bars(center, IM_COL32_WHITE, playback == audio::State::Playing);
+            draw_playing_bars(center, ImGui::GetColorU32(theme.accent), playback == audio::State::Playing);
         }
     }
 

@@ -318,7 +318,7 @@ bool song_row(core::AppState &state, const core::Song &song, const RowStyle &sty
             if(hovered) {
                 draw_play_symbol(center, IM_COL32_WHITE);
             } else {
-                draw_playing_bars(center, IM_COL32_WHITE, animate_bars);
+                draw_playing_bars(center, accent, animate_bars);
             }
         }
         x += row_cover + 12.0f;
