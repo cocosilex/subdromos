@@ -214,6 +214,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     nlohmann_json::nlohmann_json
 )
 
+# Unit tests, run with: ctest --test-dir build --output-on-failure
+option(SUBDROMOS_TESTS "Build the unit tests" ON)
+if(SUBDROMOS_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 # API documentation, generated in build/docs. Only available if Doxygen is installed.
 find_package(Doxygen)
@@ -230,7 +236,7 @@ endif()
 # Formats the sources in place with the style of .clang-format. Only available if clang-format is installed.
 find_program(CLANG_FORMAT clang-format)
 if(CLANG_FORMAT)
-    file(GLOB_RECURSE format_sources CONFIGURE_DEPENDS src/*.cpp src/*.hpp)
+    file(GLOB_RECURSE format_sources CONFIGURE_DEPENDS src/*.cpp src/*.hpp tests/*.cpp tests/*.hpp)
     add_custom_target(format
         COMMAND "${CLANG_FORMAT}" -i ${format_sources}
         COMMENT "Formatting sources"

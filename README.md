@@ -26,6 +26,8 @@ cd subdromos
 ./make.sh # configure CMake, build and run
 ```
 
+To run the tests, use `ctest --test-dir build --output-on-failure` after building. Add `-DSUBDROMOS_TESTS=OFF` to the CMake configuration to skip them.
+
 ## Dependencies
 subdromos depends on a few libraries, which made this project possible.
 
@@ -34,7 +36,7 @@ subdromos depends on a few libraries, which made this project possible.
 - Fonts: Plus Jakarta Sans, Lucide Icons
 - OpenSSL, Curl, nlohmann/json, Fontconfig, stb_image
 
-Note that CMake downloads on its own Dear ImGui, nlohmann/json, miniaudio and stb_image. The fonts are already in the repo too.
+Note that CMake downloads on its own Dear ImGui, nlohmann/json, miniaudio, stb_image and, for the tests, doctest. The fonts are already in the repo too.
 
 ## License
 This project is licensed under [GPL-3.0](LICENSE).

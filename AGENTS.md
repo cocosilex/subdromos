@@ -8,11 +8,12 @@ Instructions for coding agents working on `subdromos`, a C++20 OpenSubsonic desk
 ./make.sh                                          # configure (RelWithDebInfo), build and run, from the repo root
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug       # configure
 cmake --build build -j$(nproc)                     # build
+ctest --test-dir build --output-on-failure         # run the unit tests, after building
 cmake --build build --target docs                  # generate docs, fails on undocumented code (needs Doxygen)
-cmake --build build --target format                # format src/ with .clang-format (needs clang-format)
+cmake --build build --target format                # format src/ and tests/ with .clang-format (needs clang-format)
 ```
 
-There are no tests or linter. A change must at least build, pass the `docs` target and be formatted with the `format` target.
+There is no linter. A change must at least build, pass the unit tests and the `docs` target, and be formatted with the `format` target.
 
 ## Code documentation
 
@@ -31,6 +32,12 @@ All code must be documented with Doxygen comments.
 - Keep FetchContent dependencies pinned. To update one, change both its commit and hash.
 - Run `assets/icons/subset.py` after adding an icon to `ui/style/icons.hpp`.
 - Run `assets/icons/render.sh` after changing `assets/icons/subdromos-icon.svg`.
+
+## Tests
+
+- The tests are in `tests/`, use doctest and are built unless `SUBDROMOS_TESTS` is off. List new files in `tests/CMakeLists.txt`, with the sources they need.
+- Add or update tests with any change to code they can reach: parsing, history, URLs and storage.
+- Tests must not need a window, a sound device, a server or the user's files. Use `TemporaryDirectory` to access the disk.
 
 ## Threading
 
