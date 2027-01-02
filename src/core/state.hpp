@@ -126,7 +126,8 @@ struct AppState {
 
     /**
      * @brief Returns to the login page, discards the session, queue, images and library, and deletes the
-     * saved credentials. The stored covers are kept. Main thread only.
+     * saved credentials. The stored covers are kept. Main thread only, between two frames: the interface must
+     * call it through push_event(), as the frame being prepared refers to the deleted textures.
      */
     void logout() {
         current_view = View::Login;

@@ -23,6 +23,7 @@ namespace subdromos::net {
 /**
  * @brief Checks the credentials of state.creds in the background.
  *
+ * The server address is first replaced by the result of normalize_server_url().
  * On success, stores the session, saves the credentials, wipes state.creds and shows the albums.
  * On failure, sets state.error_message. Main thread only.
  * @param state Application state.

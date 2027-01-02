@@ -80,6 +80,16 @@ void render_login(core::AppState &state) {
         ImGui::BeginDisabled(state.is_authenticating);
 
         bool submit = field("Server URL", "##server", "https://music.example.com", state.creds.server_url);
+
+        ImGui::PushFont(nullptr, theme::text_small_size);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+        ImGui::PushStyleColor(ImGuiCol_CheckMark, theme.accent);
+        ImGui::Checkbox("Force HTTPS", &state.creds.force_https);
+        ImGui::PopStyleColor();
+        ImGui::PopStyleVar(2);
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(0.0f, 2.0f));
         submit |= field("Username", "##user", "Username", state.creds.username);
         submit |= field("Password", "##pass", "Password", state.creds.password, ImGuiInputTextFlags_Password);
 

@@ -78,7 +78,11 @@ bool handle_plain(core::AppState &state, const SDL_KeyboardEvent &key) {
         case SDLK_SPACE:
             if(!key.repeat) state.music_player.toggle_play_pause();
             return true;
-        case SDLK_ESCAPE: ImGui::SetNavCursorVisible(false); return true;
+        case SDLK_ESCAPE:
+            // ImGui closes the popup itself.
+            if(ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) return false;
+            ImGui::SetNavCursorVisible(false);
+            return true;
         case SDLK_BACKSPACE:
             if(!key.repeat) go_back(state);
             return true;

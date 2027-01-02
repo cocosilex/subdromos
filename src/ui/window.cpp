@@ -275,8 +275,7 @@ void Window::render_ui(core::AppState &state) {
         ImGui::EndChild();
         ImGui::PopStyleVar();
 
-        // The page may have logged out.
-        if(side_visible > 0.0f && state.current_view != core::View::Login) {
+        if(side_visible > 0.0f) {
             ImGui::SetCursorPos(ImVec2(size.x - side_visible, 0.0f));
             if(side_shown_ == core::SidePanel::Queue) components::render_queue(state, side_width, panel_height);
             if(side_shown_ == core::SidePanel::Lyrics) components::render_lyrics(state, side_width, panel_height);

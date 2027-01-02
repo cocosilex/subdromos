@@ -79,6 +79,8 @@ void SubsonicClient::prepare(const std::string &url, const std::atomic<bool> *ca
     curl_easy_setopt(curl_, CURLOPT_NOSIGNAL, 1L); // Signals are unsafe in multithreaded programs
     curl_easy_setopt(curl_, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl_, CURLOPT_MAXREDIRS, 5L);
+    // A redirection must not expose the token of an encrypted request.
+    if(url.starts_with("https://")) curl_easy_setopt(curl_, CURLOPT_REDIR_PROTOCOLS_STR, "https");
     curl_easy_setopt(curl_, CURLOPT_URL, url.c_str());
 
     curl_easy_setopt(curl_, CURLOPT_CONNECTTIMEOUT, connect_timeout);

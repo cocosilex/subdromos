@@ -21,15 +21,16 @@ struct Credentials {
     std::string server_url; ///< Base URL of the server.
     std::string username; ///< User name.
     std::string password; ///< Password in plain text.
+    bool force_https = true; ///< Never connect without encryption, see net::normalize_server_url(). Not erased.
 
-    /** @brief Erases all fields. */
+    /** @brief Erases the address, user name and password. */
     void wipe() {
         wipe_string(server_url);
         wipe_string(username);
         wipe_string(password);
     }
 
-    /** @brief Erases all fields. */
+    /** @brief Erases the address, user name and password. */
     ~Credentials() { wipe(); }
 };
 

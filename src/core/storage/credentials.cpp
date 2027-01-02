@@ -30,6 +30,7 @@ std::optional<Credentials> load_credentials(const std::filesystem::path &path) {
         creds.server_url = data.value("server_url", "");
         creds.username = data.value("username", "");
         creds.password = data.value("password", "");
+        creds.force_https = data.value("force_https", !creds.server_url.starts_with("http://"));
 
         return creds;
     } catch(...) {
@@ -42,6 +43,7 @@ bool save_credentials(const Credentials &creds, const std::filesystem::path &pat
         {"server_url", creds.server_url},
         {"username", creds.username},
         {"password", creds.password},
+        {"force_https", creds.force_https},
     };
     std::string content = data.dump(4) + '\n';
 

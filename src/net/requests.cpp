@@ -15,6 +15,7 @@ constexpr std::size_t songs_per_page = 1000; ///< Page size for songs.
 }
 
 void login(core::AppState &state) {
+    state.creds.server_url = normalize_server_url(state.creds.server_url, state.creds.force_https);
     if(state.creds.server_url.empty() || state.creds.username.empty() || state.creds.password.empty()) {
         state.error_message = "All fields are required.";
         return;

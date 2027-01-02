@@ -62,6 +62,7 @@ int main() {
             state.creds.password = creds.value().password;
             state.creds.server_url = creds.value().server_url;
             state.creds.username = creds.value().username;
+            state.creds.force_https = creds.value().force_https;
             creds.value().wipe();
             subdromos::net::login(state);
         }

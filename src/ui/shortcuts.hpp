@@ -22,7 +22,7 @@ inline constexpr ShortcutHelp shortcut_help[] = {
     {"Navigation", "Arrows", "Move inside a panel"},
     {"Navigation", "Tab / Shift + Tab", "Next or previous panel"},
     {"Navigation", "Enter", "Open or press the selected item"},
-    {"Navigation", "Escape", "Hide the selection"},
+    {"Navigation", "Escape", "Close a menu or hide the selection"},
     {"Navigation", "Backspace", "Return to the previous page"},
     {"Playback", "Space", "Play or pause"},
     {"Playback", "Ctrl + Left / Right", "Previous or next track"},

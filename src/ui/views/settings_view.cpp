@@ -681,7 +681,8 @@ void render_system(core::AppState &state) {
     ImGui::Dummy(ImVec2(0.0f, 20.0f));
     render_storage(state);
 
-    if(log_out) state.logout();
+    // Delayed until this frame is drawn, as it refers to the textures that are deleted.
+    if(log_out) core::push_event(state, [](core::AppState &app) { app.logout(); });
 }
 
 /**

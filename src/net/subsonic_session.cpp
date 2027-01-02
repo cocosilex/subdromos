@@ -56,6 +56,28 @@ std::string url_encode(const std::string &value) {
     return out;
 }
 
+std::string normalize_server_url(const std::string &url, bool force_https) {
+    static constexpr const char *spaces = " \t\r\n";
+    const std::size_t first = url.find_first_not_of(spaces);
+    if(first == std::string::npos) return {};
+    std::string address = url.substr(first, url.find_last_not_of(spaces) - first + 1);
+
+    std::string scheme = force_https ? "https" : "http";
+    const std::size_t separator = address.find("://");
+    if(separator != std::string::npos) {
+        std::string given = address.substr(0, separator);
+        for(char &c : given) {
+            if(c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        }
+        // Other schemes are kept, so that the request fails instead of reaching an unexpected address.
+        if(given != "http") scheme = given;
+        address.erase(0, separator + 3);
+    }
+
+    while(!address.empty() && address.back() == '/') address.pop_back();
+    return address.empty() ? std::string() : scheme + "://" + address;
+}
+
 SubsonicSession::SubsonicSession(std::string url, std::string user, const std::string &password)
     : server_url(std::move(url)), user(std::move(user)), salt(generate_salt()) {
     password_hash = md5_hash(password + salt);
