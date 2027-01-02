@@ -29,21 +29,6 @@ void seek_by(audio::Player &player, float seconds) {
 }
 
 /**
- * @brief Returns from the page of an album, artist or playlist. Does nothing on other pages.
- * @param state Application state.
- */
-void go_back(core::AppState &state) {
-    switch(state.current_view) {
-        case core::View::Album:
-            state.current_view = state.library.opened_album.from_artist ? core::View::Artist : core::View::Albums;
-            break;
-        case core::View::Artist: state.current_view = core::View::Artists; break;
-        case core::View::Playlist: state.current_view = core::View::Playlists; break;
-        default: break;
-    }
-}
-
-/**
  * @brief Handles the shortcuts using Ctrl. They repeat while held, except for changing the track.
  * @param state Application state.
  * @param key Pressed key.
@@ -85,7 +70,7 @@ bool handle_plain(core::AppState &state, const SDL_KeyboardEvent &key) {
             ImGui::SetNavCursorVisible(false);
             return true;
         case SDLK_BACKSPACE:
-            if(!key.repeat) go_back(state);
+            if(!key.repeat) core::go_back(state);
             return true;
         case SDLK_M:
             if(key.repeat) return true;
@@ -113,6 +98,13 @@ bool handle_shortcut(core::AppState &state, Window &window, const SDL_Event &eve
         window.toggle_fullscreen();
     }
 
+    if(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+       (event.button.button == SDL_BUTTON_X1 || event.button.button == SDL_BUTTON_X2)) {
+        // The history only contains the login page before logging in.
+        event.button.button == SDL_BUTTON_X1 ? core::go_back(state) : core::go_forward(state);
+        return true;
+    }
+
     // The volume is saved once the key is released.
     if(event.type == SDL_EVENT_KEY_UP && state.volume_unsaved &&
        (event.key.key == SDLK_UP || event.key.key == SDLK_DOWN)) {
@@ -120,12 +112,18 @@ bool handle_shortcut(core::AppState &state, Window &window, const SDL_Event &eve
         core::save_settings(state, core::default_settings_path());
     }
 
-    if(event.type != SDL_EVENT_KEY_DOWN || state.current_view == core::View::Login || ImGui::GetIO().WantTextInput) {
+    if(event.type != SDL_EVENT_KEY_DOWN || state.pages.view() == core::View::Login || ImGui::GetIO().WantTextInput) {
         return false;
     }
 
     const bool ctrl = (event.key.mod & SDL_KMOD_CTRL) != 0;
     const bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+    const bool alt = (event.key.mod & SDL_KMOD_LALT) != 0;
+    if(alt && !ctrl && !shift && (event.key.key == SDLK_LEFT || event.key.key == SDLK_RIGHT)) {
+        if(event.key.repeat) return true;
+        event.key.key == SDLK_LEFT ? core::go_back(state) : core::go_forward(state);
+        return true;
+    }
     if((event.key.mod & (SDL_KMOD_ALT | SDL_KMOD_GUI)) != 0 || (ctrl && shift)) return false;
 
     if(event.key.key == SDLK_TAB) {

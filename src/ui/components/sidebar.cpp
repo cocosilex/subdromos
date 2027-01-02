@@ -69,14 +69,8 @@ bool nav_item(core::AppState &state, const char *icon, const char *label, bool s
  * @param view Page to open.
  */
 void nav_view(core::AppState &state, const char *icon, const char *label, core::View view) {
-    // An album page belongs to either Albums or Artists, depending on where it was opened from.
-    core::View current = state.current_view;
-    if(current == core::View::Album)
-        current = state.library.opened_album.from_artist ? core::View::Artists : core::View::Albums;
-    if(current == core::View::Artist) current = core::View::Artists;
-    if(current == core::View::Playlist) current = core::View::Playlists;
-    if(nav_item(state, icon, label, current == view)) {
-        state.current_view = view;
+    if(nav_item(state, icon, label, state.pages.current().section == view)) {
+        state.pages.open({.view = view});
     }
 }
 

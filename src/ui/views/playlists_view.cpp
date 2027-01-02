@@ -33,8 +33,6 @@ void render_playlists(core::AppState &state) {
     }
 }
 
-void render_playlist(core::AppState &state) {
-    components::collection_page(state, state.library.opened_playlist, "Playlists", core::View::Playlists);
-}
+void render_playlist(core::AppState &state) { components::collection_page(state, state.library.opened_playlist); }
 
 }

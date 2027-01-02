@@ -12,13 +12,12 @@
 namespace subdromos::core {
 namespace {
 /**
- * @brief Displays the page of an artist and fetches their albums.
+ * @brief Fetches the albums of an artist.
  * @param state Application state.
- * @param artist Artist to open.
+ * @param artist Artist to load.
  */
-void open_artist(AppState &state, const Collection &artist) {
+void load_artist(AppState &state, const Collection &artist) {
     OpenedArtist &opened = state.library.opened_artist;
-    state.current_view = View::Artist;
     opened.scroll_to_top = true;
     const bool same = opened.info.ref == artist.ref;
     if(same && opened.loading) return;
@@ -45,23 +44,33 @@ void open_artist(AppState &state, const Collection &artist) {
             }
         });
 }
+
+/**
+ * @brief Loads the content of the current page, unless it is still there. Called after moving in the history, as the
+ * library only keeps the last album, playlist and artist.
+ * @param state Application state.
+ */
+void restore_page(AppState &state) {
+    const Page &page = state.pages.current();
+    if(!page.has_collection()) return;
+    const Library &library = state.library;
+    const Collection &loaded = page.view == View::Album    ? library.opened_album.info
+                               : page.view == View::Artist ? library.opened_artist.info
+                                                           : library.opened_playlist.info;
+    if(loaded.ref != page.collection.ref) load_collection(state, page.collection);
+}
 }
 
-void open_collection(AppState &state, const Collection &collection) {
+void load_collection(AppState &state, Collection collection) {
+    state.library.play_error.clear();
     if(collection.ref.kind == CollectionKind::Artist) {
-        state.library.play_error.clear();
-        open_artist(state, collection);
+        load_artist(state, collection);
         return;
     }
 
-    const bool album = collection.ref.kind == CollectionKind::Album;
-    OpenedCollection Library::*member = album ? &Library::opened_album : &Library::opened_playlist;
+    OpenedCollection Library::*member =
+        collection.ref.kind == CollectionKind::Album ? &Library::opened_album : &Library::opened_playlist;
     OpenedCollection &opened = state.library.*member;
-    // The origin is preserved when retrying from the album page itself.
-    if(state.current_view != View::Album) opened.from_artist = state.current_view == View::Artist;
-    state.current_view = album ? View::Album : View::Playlist;
-    state.library.play_error.clear();
-
     const bool same = opened.info.ref == collection.ref;
     if(same && opened.loading) return;
 
@@ -84,6 +93,25 @@ void open_collection(AppState &state, const Collection &collection) {
                 opened.error = error;
             }
         });
+}
+
+void open_collection(AppState &state, const Collection &collection) {
+    View view = View::Album;
+    switch(collection.ref.kind) {
+        case CollectionKind::Album: break;
+        case CollectionKind::Playlist: view = View::Playlist; break;
+        case CollectionKind::Artist: view = View::Artist; break;
+    }
+    state.pages.open({.view = view, .collection = collection});
+    load_collection(state, collection);
+}
+
+void go_back(AppState &state) {
+    if(state.pages.back()) restore_page(state);
+}
+
+void go_forward(AppState &state) {
+    if(state.pages.forward()) restore_page(state);
 }
 
 void update_lyrics(AppState &state, const std::string &song_id) {

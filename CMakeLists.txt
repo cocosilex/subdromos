@@ -137,6 +137,7 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
     
     src/core/state.cpp
+    src/core/page_history.cpp
     src/core/threadpool.cpp
     src/core/library/collation.cpp
     src/core/library/lists.cpp
@@ -171,6 +172,7 @@ add_executable(${PROJECT_NAME}
     src/ui/style/app_icon.cpp
     src/ui/style/fallback_fonts.cpp
     src/ui/components/sidebar.cpp
+    src/ui/components/history_buttons.cpp
     src/ui/components/player.cpp
     src/ui/components/queue.cpp
     src/ui/components/lyrics.cpp

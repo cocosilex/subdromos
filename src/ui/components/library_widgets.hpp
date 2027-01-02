@@ -46,11 +46,8 @@ void collection_grid(core::AppState &state, const std::vector<core::Collection> 
      * @brief Draws the page of an album or playlist.
      * @param state Application state.
      * @param opened Collection to display.
-     * @param back_label Label of the back button.
-     * @param back_view Page opened by the back button.
      */
-void collection_page(core::AppState &state, const core::OpenedCollection &opened, const char *back_label,
-                     core::View back_view);
+void collection_page(core::AppState &state, const core::OpenedCollection &opened);
 
 /**
      * @brief Draws the page of an artist, with a grid of their albums.

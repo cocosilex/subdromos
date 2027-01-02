@@ -164,7 +164,7 @@ void render_appearance(core::AppState &state) {
     ImGui::Dummy(ImVec2(0.0f, 20.0f));
     render_heading(state, "Interface");
     ImGui::Dummy(ImVec2(0.0f, 8.0f));
-    draw_card(state, {row_height, row_height});
+    draw_card(state, 3, row_height);
     ImGui::BeginDisabled(!state.glass.available());
     if(switch_row(state, "Liquid glass",
                   state.glass.available() ? "Translucent bars that blur what is behind them"
@@ -178,6 +178,10 @@ void render_appearance(core::AppState &state) {
     if(switch_row(state, "Compact sidebar", "Only show the icons, as when clicking the logo",
                   state.sidebar_collapsed)) {
         state.sidebar_collapsed = !state.sidebar_collapsed;
+        core::save_settings(state, core::default_settings_path());
+    }
+    if(switch_row(state, "Back and forward buttons", "Show them at the top of each page", state.history_buttons)) {
+        state.history_buttons = !state.history_buttons;
         core::save_settings(state, core::default_settings_path());
     }
 }

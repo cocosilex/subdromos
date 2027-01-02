@@ -59,7 +59,6 @@ struct OpenedCollection {
     std::vector<Song> songs; ///< Content, may be the previous version while loading.
     bool loading = false; ///< A request is in progress.
     std::string error; ///< Only set if there are no songs to display.
-    bool from_artist = false; ///< Opened from an artist page, to which the back button returns.
 };
 
 /** @brief Artist displayed on their own page. */
@@ -177,8 +176,15 @@ void update_lyrics(AppState &state, const std::string &song_id);
 void play_collection(AppState &state, const CollectionRef &ref);
 
 /**
- * @brief Displays the page of an album, playlist or artist and fetches its content. If it was the last
- * one opened, the previous content remains displayed in the meantime.
+ * @brief Fetches the content of the page of an album, playlist or artist, without displaying the page. If it was the
+ * last one loaded, the previous content is kept in the meantime. Main thread only.
+ * @param state Application state.
+ * @param collection Collection to load. Copied, as it may be the one being replaced.
+ */
+void load_collection(AppState &state, Collection collection);
+
+/**
+ * @brief Displays the page of an album, playlist or artist and fetches its content, see load_collection().
  * @param state Application state.
  * @param collection Collection to open.
  */

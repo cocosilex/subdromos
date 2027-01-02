@@ -41,7 +41,7 @@ void login(core::AppState &state) {
                 app.session = session;
             }
 
-            app.current_view = core::View::Albums;
+            app.pages.reset(core::View::Albums);
             core::save_credentials(app.creds, core::default_credentials_path());
             app.creds.wipe();
         });

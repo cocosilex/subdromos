@@ -11,8 +11,6 @@
 
 #include "imgui.h"
 
-#include <string>
-
 namespace subdromos::ui::views {
 
 void render_albums(core::AppState &state) {
@@ -32,14 +30,6 @@ void render_albums(core::AppState &state) {
     components::collection_grid(state, albums.items);
 }
 
-void render_album(core::AppState &state) {
-    const core::Library &library = state.library;
-    if(library.opened_album.from_artist) {
-        const std::string artist = library.opened_artist.info.name;
-        components::collection_page(state, library.opened_album, artist.c_str(), core::View::Artist);
-    } else {
-        components::collection_page(state, library.opened_album, "Albums", core::View::Albums);
-    }
-}
+void render_album(core::AppState &state) { components::collection_page(state, state.library.opened_album); }
 
 }

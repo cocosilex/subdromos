@@ -95,6 +95,11 @@ void load_settings(AppState &state, const std::filesystem::path &path) {
     const auto collapsed = data.find("sidebar_collapsed");
     if(collapsed != data.end() && collapsed->is_boolean()) state.sidebar_collapsed = collapsed->get<bool>();
 
+    const auto history_buttons = data.find("history_buttons");
+    if(history_buttons != data.end() && history_buttons->is_boolean()) {
+        state.history_buttons = history_buttons->get<bool>();
+    }
+
     const auto store_covers = data.find("store_covers");
     if(store_covers != data.end() && store_covers->is_boolean()) state.store_covers = store_covers->get<bool>();
     const auto cover_limit = data.find("cover_limit_mb");
@@ -119,6 +124,7 @@ bool save_settings(const AppState &state, const std::filesystem::path &path) {
         {"background_tint", color_text(state.theme_options.tint)},
         {"liquid_glass", state.theme_options.glass},
         {"sidebar_collapsed", state.sidebar_collapsed},
+        {"history_buttons", state.history_buttons},
         {"store_covers", state.store_covers},
         {"cover_limit_mb", state.cover_store.limit() / CoverStore::megabyte},
         {"shuffle", state.music_player.shuffle()},

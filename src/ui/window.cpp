@@ -193,7 +193,7 @@ void Window::render_backdrop(core::AppState &state) {
 }
 
 void Window::render_ui(core::AppState &state) {
-    if(state.current_view == core::View::Login) {
+    if(state.pages.view() == core::View::Login) {
         // The main interface appears without animation after logging in.
         sidebar_expansion_ = {state.sidebar_collapsed ? 0.0f : 1.0f, 0.0f};
         side_opening_ = {};
@@ -247,7 +247,7 @@ void Window::render_ui(core::AppState &state) {
         ImGui::SetCursorPos(ImVec2(sidebar_width, 0.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(32.0f, 28.0f));
         // Each view has its own child window, which preserves its scroll position.
-        const std::string content_id = "##Content" + std::to_string(static_cast<int>(state.current_view));
+        const std::string content_id = "##Content" + std::to_string(static_cast<int>(state.pages.view()));
         ImGui::BeginChild(content_id.c_str(),
                           ImVec2(std::max(size.x - sidebar_width - side_visible, 1.0f), glass ? size.y : panel_height),
                           ImGuiChildFlags_AlwaysUseWindowPadding);
@@ -256,7 +256,7 @@ void Window::render_ui(core::AppState &state) {
         update_panel_focus(state, Panel::Content, false);
         // Applied inside the child only, otherwise EndChild would leave a gap above the player bar.
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 8.0f));
-        switch(state.current_view) {
+        switch(state.pages.view()) {
             case core::View::Login:
                 assert(false); // Unreachable: handled at the beginning of the function
                 break;
@@ -271,6 +271,8 @@ void Window::render_ui(core::AppState &state) {
         }
         // Lets the end of the page scroll above the player bar.
         if(state.covered_height > 0.0f) ImGui::Dummy(ImVec2(0.0f, state.covered_height));
+        // Last, as the page must not change while it is being drawn. They are placed at its top.
+        if(state.history_buttons) components::render_history_buttons(state);
         ImGui::PopStyleVar();
         ImGui::EndChild();
         ImGui::PopStyleVar();

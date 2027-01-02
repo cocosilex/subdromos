@@ -123,19 +123,23 @@ void render_card(core::AppState &state, const core::Collection &collection, ImVe
 }
 
 /**
- * @brief Draws the button returning to another page.
+ * @brief Draws the button returning to the previous page, with its name. Draws nothing if there is none.
  * @param state Application state.
- * @param label Text.
- * @param view Destination.
  */
-void render_back_button(core::AppState &state, const char *label, core::View view) {
+void render_back_button(core::AppState &state) {
+    const core::Page *previous = state.pages.previous();
+    if(!previous) return;
+    const std::string title = previous->title(); // Copied, as a click changes the library
+    const char *label = title.c_str();
     const theme::Palette &theme = state.active_theme;
     const float height = 28.0f, text_x = 16.0f;
     const ImVec2 pos = ImGui::GetCursorScreenPos();
+    // Long names must not reach the history buttons.
+    const float max_width = std::max(ImGui::GetContentRegionAvail().x - text_x - 100.0f, 1.0f);
+    const float text_width = std::min(ImGui::CalcTextSize(label).x, max_width);
 
-    if(ImGui::InvisibleButton("##Back", ImVec2(text_x + ImGui::CalcTextSize(label).x, height),
-                              ImGuiButtonFlags_EnableNav)) {
-        state.current_view = view;
+    if(ImGui::InvisibleButton("##Back", ImVec2(text_x + text_width, height), ImGuiButtonFlags_EnableNav)) {
+        core::go_back(state);
     }
     const ImU32 color = ImGui::GetColorU32(ImGui::IsItemHovered() ? theme.text_important : theme.text_normal);
     const float center_y = pos.y + height * 0.5f;
@@ -144,7 +148,8 @@ void render_back_button(core::AppState &state, const char *label, core::View vie
     const ImVec2 chevron[] = {ImVec2(pos.x + 7.0f, center_y - 5.0f), ImVec2(pos.x + 2.0f, center_y),
                               ImVec2(pos.x + 7.0f, center_y + 5.0f)};
     draw->AddPolyline(chevron, 3, color, 2.0f);
-    draw->AddText(ImVec2(pos.x + text_x, center_y - ImGui::GetFontSize() * 0.5f), color, label);
+    draw_text_ellipsis(ImVec2(pos.x + text_x, center_y - ImGui::GetFontSize() * 0.5f), max_width,
+                       theme::text_normal_size, color, label);
 }
 
 /**
@@ -495,12 +500,11 @@ bool list_status(core::AppState &state, bool empty, bool loading, const std::str
     return false;
 }
 
-void collection_page(core::AppState &state, const core::OpenedCollection &opened, const char *back_label,
-                     core::View back_view) {
+void collection_page(core::AppState &state, const core::OpenedCollection &opened) {
     // The window is shared by all albums or playlists, so the previous scroll position is discarded.
     if(ImGui::IsWindowAppearing()) ImGui::SetScrollY(0.0f);
 
-    render_back_button(state, back_label, back_view);
+    render_back_button(state);
 
     std::string summary;
     if(!opened.songs.empty()) {
@@ -514,8 +518,7 @@ void collection_page(core::AppState &state, const core::OpenedCollection &opened
     const bool album = opened.info.ref.kind == core::CollectionKind::Album;
     if(list_status(state, opened.songs.empty(), opened.loading, opened.error, icons::Music,
                    album ? "This album is empty" : "This playlist is empty")) {
-        const core::Collection collection = opened.info; // Copied because open_collection overwrites it
-        core::open_collection(state, collection);
+        core::load_collection(state, opened.info);
     }
 
     if(album) {
@@ -531,15 +534,14 @@ void artist_page(core::AppState &state, core::OpenedArtist &opened) {
         opened.scroll_to_top = false;
     }
 
-    render_back_button(state, "Artists", core::View::Artists);
+    render_back_button(state);
     render_header(state, opened.info,
                   opened.albums.empty() ? "" : count_text(static_cast<int>(opened.albums.size()), "album"), {});
     play_error(state);
 
     if(list_status(state, opened.albums.empty(), opened.loading, opened.error, icons::Disc,
                    "This artist has no albums")) {
-        const core::Collection artist = opened.info; // Copied because open_collection overwrites it
-        core::open_collection(state, artist);
+        core::load_collection(state, opened.info);
     }
     collection_grid(state, opened.albums);
 }

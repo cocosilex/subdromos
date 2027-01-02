@@ -8,6 +8,7 @@
 #include "core/storage/cover_store.hpp"
 #include "core/storage/credentials.hpp"
 #include "core/library/library.hpp"
+#include "core/page_history.hpp"
 #include "core/threadpool.hpp"
 #include "net/subsonic_session.hpp"
 #include "ui/rendering/animation.hpp"
@@ -28,19 +29,6 @@
 #include <vector>
 
 namespace subdromos::core {
-/** @brief Page displayed by the window. */
-enum class View {
-    Login, ///< Login form.
-    Albums, ///< Grid of albums.
-    Album, ///< Page of library.opened_album.
-    Songs, ///< List of songs.
-    Artists, ///< Grid of artists.
-    Artist, ///< Page of library.opened_artist.
-    Playlists, ///< Grid of playlists.
-    Playlist, ///< Page of library.opened_playlist.
-    Settings ///< Settings page.
-};
-
 /** @brief Section of the settings page, in the order of the tabs. */
 enum class SettingsSection {
     Appearance, ///< Theme and layout.
@@ -75,7 +63,7 @@ struct AppState {
     audio::Player music_player{session, session_mut, ui::redraw::wake}; ///< Audio player.
 
     core::Library library; ///< Local copy of the server's library.
-    View current_view = View::Login; ///< Displayed page.
+    PageHistory pages; ///< Displayed page and visited ones.
 
     ui::theme::Options theme_options; ///< Choices of the user, see components::update_theme().
     ui::theme::Palette active_theme = ui::theme::DarkTheme; ///< Colors in use, derived from theme_options.
@@ -83,6 +71,7 @@ struct AppState {
     float covered_height = 0.0f; ///< Bottom part of the page hidden by the player bar, 0 without liquid glass.
     unsigned int revealed_item = 0; ///< Last item moved out of the covered part, see components::reveal_focused_item().
     bool sidebar_collapsed = false; ///< The sidebar only displays icons.
+    bool history_buttons = true; ///< The pages have back and forward buttons.
     ui::theme::Fonts fonts; ///< Loaded fonts.
     ui::ImageCache images; ///< Cover art textures.
     CoverStore cover_store{default_covers_path()}; ///< Cover art files. Thread-safe, also used by the workers.
@@ -138,7 +127,7 @@ struct AppState {
      * call it through push_event(), as the frame being prepared refers to the deleted textures.
      */
     void logout() {
-        current_view = View::Login;
+        pages.reset(View::Login);
         side_panel = SidePanel::None;
         music_player.clear_queue();
         {

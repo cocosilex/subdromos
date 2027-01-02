@@ -18,6 +18,12 @@ inline constexpr float sidebar_expanded_width = 220.0f; ///< Width of the sideba
      */
 void render_sidebar(core::AppState &state, float width, float height);
 /**
+     * @brief Draws the back and forward buttons in the top right corner of the current page. Must be called at the end
+     * of its window, as it moves the cursor.
+     * @param state Application state.
+     */
+void render_history_buttons(core::AppState &state);
+/**
      * @brief Draws the panel listing the play queue, where tracks can be played and the queue cleared.
      * @param state Application state.
      * @param width Panel width.

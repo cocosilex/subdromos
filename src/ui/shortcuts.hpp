@@ -24,6 +24,7 @@ inline constexpr ShortcutHelp shortcut_help[] = {
     {"Navigation", "Enter", "Open or press the selected item"},
     {"Navigation", "Escape", "Close a menu or hide the selection"},
     {"Navigation", "Backspace", "Return to the previous page"},
+    {"Navigation", "Alt + Left / Right", "Previous or next page"},
     {"Playback", "Space", "Play or pause"},
     {"Playback", "Ctrl + Left / Right", "Previous or next track"},
     {"Playback", "Shift + Left / Right", "Seek 5 seconds back or forward"},
@@ -36,7 +37,7 @@ inline constexpr ShortcutHelp shortcut_help[] = {
 };
 
 /**
- * @brief Runs the shortcut of a keyboard event, if any. Except for F11, they are disabled on the login page and while
+ * @brief Runs the shortcut of a keyboard event or of a side button of the mouse, if any. Except for F11, they are disabled on the login page and while
  * typing. Main thread only, requires the ImGui context.
  * @param state Application state.
  * @param window Window switched to full screen by F11.
