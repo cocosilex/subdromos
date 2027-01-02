@@ -89,6 +89,14 @@ void Player::set_shuffle(bool enabled) {
     shuffle_enabled = enabled;
 }
 
+void Player::cycle_repeat() {
+    switch(repeat_mode) {
+        case RepeatMode::Off: repeat_mode = RepeatMode::Track; break;
+        case RepeatMode::Track: repeat_mode = RepeatMode::Queue; break;
+        case RepeatMode::Queue: repeat_mode = RepeatMode::Off; break;
+    }
+}
+
 void Player::play_queued(std::size_t index) {
     {
         std::lock_guard lock(mut);
@@ -252,6 +260,8 @@ void Player::request_stop() {
 void Player::request_next() {
     if(queue_index + 1 < queue.size()) {
         request_track(queue_index + 1);
+    } else if(!queue.empty() && repeat_mode != RepeatMode::Off) {
+        request_track(0);
     } else {
         // End of the queue: the next call to play() restarts from the first track.
         queue_index = 0;
@@ -558,6 +568,8 @@ void Player::handle_end_of_stream() {
     if(stream.failed()) {
         last_error = "The connection was lost";
         request_stop();
+    } else if(repeat_mode == RepeatMode::Track) {
+        seek_requested = 0.0f; // The stream keeps its data, so the track is not downloaded again
     } else {
         request_next();
     }

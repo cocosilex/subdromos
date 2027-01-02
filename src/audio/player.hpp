@@ -28,6 +28,13 @@ enum class State {
     Paused ///< Playback is suspended and can be resumed.
 };
 
+/** @brief What is played again once it ends. */
+enum class RepeatMode {
+    Off, ///< Nothing: playback stops at the end of the queue.
+    Track, ///< The current track.
+    Queue ///< The whole queue, in the same order.
+};
+
 /** @brief Description of a playable track. */
 struct Track {
     std::string id; ///< Server identifier of the track.
@@ -102,6 +109,18 @@ public:
      */
     bool shuffle() const { return shuffle_enabled; }
     /**
+     * @brief Selects what is played again once it ends, without interrupting playback.
+     * @param mode New mode.
+     */
+    void set_repeat(RepeatMode mode) { repeat_mode = mode; }
+    /** @brief Selects the next repeat mode: off, track, queue, then off again. */
+    void cycle_repeat();
+    /**
+     * @brief Returns what is played again once it ends.
+     * @return The mode.
+     */
+    RepeatMode repeat() const { return repeat_mode; }
+    /**
      * @brief Plays a track that is already in the queue, which is otherwise unchanged.
      * @param index Position in the queue. Does nothing if out of range.
      */
@@ -115,7 +134,10 @@ public:
     void pause();
     /** @brief Pauses if playing, plays otherwise. */
     void toggle_play_pause();
-    /** @brief Plays the next track. After the last one, stops and returns to the start of the queue. */
+    /**
+     * @brief Plays the next track, even when repeating the current one. After the last one, returns to the start of the
+     * queue, and stops if the repeat mode is off.
+     */
     void next();
     /** @brief Plays the previous track, or restarts the first one. */
     void previous();
@@ -192,6 +214,7 @@ private:
     std::vector<Track> queue; ///< Play queue.
     std::size_t queue_index{0}; ///< Position of the current track in queue.
     std::atomic<bool> shuffle_enabled{false}; ///< Shuffle mode, only written while holding mut.
+    std::atomic<RepeatMode> repeat_mode{RepeatMode::Off}; ///< What is played again once it ends.
     State wanted_state{State::Stopped}; ///< Requested state, never State::Loading.
     bool load_requested{false}; ///< The current track must be (re)loaded.
     std::optional<float> seek_requested; ///< Requested position in seconds.
@@ -240,7 +263,10 @@ private:
     void shuffle_from(std::size_t first);
     /** @brief Requests that playback stop. mut must be held. */
     void request_stop();
-    /** @brief Requests the next track, or stops at the end of the queue. mut must be held. */
+    /**
+     * @brief Requests the next track. At the end of the queue, requests the first one, or stops if the repeat mode is
+     * off. mut must be held.
+     */
     void request_next();
 
     /** @brief Main loop of the worker thread. */
@@ -289,7 +315,7 @@ private:
     void decode_ahead();
     /** @brief Releases the device, buffer, decoder and stream. Worker thread only. */
     void stop_playback();
-    /** @brief Advances the queue, or reports a lost connection. Worker thread only. */
+    /** @brief Repeats the track, advances the queue, or reports a lost connection. Worker thread only. */
     void handle_end_of_stream();
 
     /**

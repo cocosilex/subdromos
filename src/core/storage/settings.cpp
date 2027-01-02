@@ -65,6 +65,34 @@ nlohmann::json color_text(const std::optional<ImVec4> &color) {
     std::snprintf(text, sizeof(text), "#%02x%02x%02x", byte(color->x), byte(color->y), byte(color->z));
     return text;
 }
+
+/**
+ * @brief Reads a repeat mode.
+ * @param data JSON object.
+ * @param key Member name.
+ * @return The mode, or audio::RepeatMode::Off if missing or unknown.
+ */
+audio::RepeatMode read_repeat(const nlohmann::json &data, const char *key) {
+    const auto it = data.find(key);
+    if(it == data.end() || !it->is_string()) return audio::RepeatMode::Off;
+    if(*it == "track") return audio::RepeatMode::Track;
+    if(*it == "queue") return audio::RepeatMode::Queue;
+    return audio::RepeatMode::Off;
+}
+
+/**
+ * @brief Converts a repeat mode to text.
+ * @param mode Mode.
+ * @return Text accepted by read_repeat().
+ */
+const char *repeat_text(audio::RepeatMode mode) {
+    switch(mode) {
+        case audio::RepeatMode::Track: return "track";
+        case audio::RepeatMode::Queue: return "queue";
+        case audio::RepeatMode::Off: break;
+    }
+    return "off";
+}
 }
 
 std::filesystem::path default_settings_path() { return config_directory() / "settings.json"; }
@@ -112,6 +140,7 @@ void load_settings(AppState &state, const std::filesystem::path &path) {
 
     const auto shuffle = data.find("shuffle");
     if(shuffle != data.end() && shuffle->is_boolean()) state.music_player.set_shuffle(shuffle->get<bool>());
+    state.music_player.set_repeat(read_repeat(data, "repeat"));
 
     state.music_player.set_volume(read_volume(data, "volume", state.music_player.volume()));
     state.volume_before_mute = read_volume(data, "volume_before_mute", state.volume_before_mute);
@@ -128,6 +157,7 @@ bool save_settings(const AppState &state, const std::filesystem::path &path) {
         {"store_covers", state.store_covers},
         {"cover_limit_mb", state.cover_store.limit() / CoverStore::megabyte},
         {"shuffle", state.music_player.shuffle()},
+        {"repeat", repeat_text(state.music_player.repeat())},
         {"volume", state.music_player.volume()},
         {"volume_before_mute", state.volume_before_mute},
     };

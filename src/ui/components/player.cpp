@@ -178,6 +178,25 @@ bool toggle_button(const core::AppState &state, const char *id, const char *icon
 }
 
 /**
+ * @brief Draws the button selecting the next repeat mode, and saves changes.
+ * @param state Application state.
+ * @param pos Top left corner on screen.
+ * @param size Side length.
+ */
+void render_repeat_button(core::AppState &state, ImVec2 pos, float size) {
+    const audio::RepeatMode mode = state.music_player.repeat();
+    const char *icon = mode == audio::RepeatMode::Track ? icons::RepeatOne : icons::Repeat;
+    if(toggle_button(state, "##CycleRepeat", icon, pos, size, mode != audio::RepeatMode::Off)) {
+        state.music_player.cycle_repeat();
+        core::save_settings(state, core::default_settings_path());
+    }
+    // Like the other tooltips, describes the effect of a click.
+    item_tooltip(mode == audio::RepeatMode::Off     ? "Repeat the track"
+                 : mode == audio::RepeatMode::Track ? "Repeat the queue"
+                                                    : "Turn repeat off");
+}
+
+/**
  * @brief Draws the buttons showing or hiding the lyrics and the queue, left of the volume controls.
  * @param state Application state.
  * @param bar Top left corner of the bar.
@@ -276,6 +295,8 @@ void render_player(core::AppState &state, float width, float height) {
         state.music_player.next();
     }
     ImGui::EndDisabled();
+
+    render_repeat_button(state, ImVec2(center_x + play_size * 0.5f + gap * 2.0f + skip_size, skip_y), skip_size);
 
     const float timeline_width = std::min(width - side_width * 2.0f - padding * 2.0f, 640.0f);
     render_timeline(state, ImVec2(center_x - timeline_width * 0.5f, controls_y + play_size + 8.0f), timeline_width);

@@ -31,6 +31,7 @@ inline constexpr ShortcutHelp shortcut_help[] = {
     {"Playback", "Ctrl + Up / Down", "Change the volume"},
     {"Playback", "M", "Mute or unmute"},
     {"Playback", "S", "Turn shuffle on or off"},
+    {"Playback", "R", "Repeat the track, the queue or nothing"},
     {"Display", "Q", "Show or hide the queue"},
     {"Display", "L", "Show or hide the lyrics"},
     {"Display", "F11", "Full screen"},

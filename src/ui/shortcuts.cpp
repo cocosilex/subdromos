@@ -80,6 +80,10 @@ bool handle_plain(core::AppState &state, const SDL_KeyboardEvent &key) {
             if(key.repeat) return true;
             state.music_player.set_shuffle(!state.music_player.shuffle());
             break;
+        case SDLK_R:
+            if(key.repeat) return true;
+            state.music_player.cycle_repeat();
+            break;
         case SDLK_Q:
             if(!key.repeat) state.toggle_side_panel(core::SidePanel::Queue);
             return true;
