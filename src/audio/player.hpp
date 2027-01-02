@@ -50,6 +50,8 @@ struct Track {
  *
  * Public methods are thread-safe and never block on the network or the audio device: they record
  * the requested state, which the worker thread then applies.
+ *
+ * A track that cannot be downloaded or decoded is skipped. Playback stops after skipping 3 in a row.
  */
 class Player {
 public:
@@ -199,7 +201,8 @@ public:
      */
     std::vector<Track> queue_slice(std::size_t first, std::size_t count) const;
     /**
-     * @brief Returns why the last track failed to play, or an empty string if it did not fail.
+     * @brief Returns why playback stopped on the current track, or an empty string if it did not fail. Skipped tracks are
+     * not reported.
      * @return The error message.
      */
     std::string error() const;
@@ -220,6 +223,7 @@ private:
     std::optional<float> seek_requested; ///< Requested position in seconds.
     bool quit{false}; ///< The worker thread must exit.
     std::string last_error; ///< Reason why the last track failed.
+    int failed_skips{0}; ///< Failed tracks skipped since one was played to its end or requested by the user.
 
     std::atomic<State> current_state{State::Stopped}; ///< State reported to callers.
     std::atomic<bool> end_of_stream{false}; ///< Set by the audio callback when the track has been played.
@@ -268,6 +272,12 @@ private:
      * off. mut must be held.
      */
     void request_next();
+    /**
+     * @brief Requests the next track after the current one failed, without resuming playback if it is paused. mut must
+     * be held.
+     * @return false if nothing was requested, because there is no other track or too many failed in a row.
+     */
+    bool skip_failed_track();
 
     /** @brief Main loop of the worker thread. */
     void run();
@@ -315,7 +325,10 @@ private:
     void decode_ahead();
     /** @brief Releases the device, buffer, decoder and stream. Worker thread only. */
     void stop_playback();
-    /** @brief Repeats the track, advances the queue, or reports a lost connection. Worker thread only. */
+    /**
+     * @brief Repeats the track, or advances the queue. Stops if the connection was lost and no track can be skipped
+     * to. Worker thread only.
+     */
     void handle_end_of_stream();
 
     /**

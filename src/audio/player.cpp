@@ -27,6 +27,7 @@ constexpr ma_uint32 device_period = 25; ///< Period of the audio callback, in mi
  */
 constexpr std::size_t min_bytes_ahead = 64 * 1024;
 constexpr ma_uint32 frames_per_read = 4096; ///< Frames decoded per iteration.
+constexpr int max_failed_skips = 3; ///< Tracks skipped in a row because they failed, before playback stops.
 }
 
 Player::Player(net::SubsonicSession &session, std::mutex &session_mut, std::function<void()> on_change)
@@ -242,6 +243,7 @@ void Player::request_track(std::size_t index) {
     seek_requested.reset();
     stream.cancel(); // The current download is obsolete
     last_error.clear();
+    failed_skips = 0;
 }
 
 void Player::shuffle_from(std::size_t first) {
@@ -267,6 +269,19 @@ void Player::request_next() {
         queue_index = 0;
         request_stop();
     }
+}
+
+bool Player::skip_failed_track() {
+    const bool has_next = queue_index + 1 < queue.size() || (queue.size() > 1 && repeat_mode != RepeatMode::Off);
+    if(!has_next || failed_skips >= max_failed_skips) return false;
+
+    // Requesting a track resets both: only a request from the user may resume playback or allow more skips.
+    const State wanted = wanted_state;
+    const int skips = failed_skips + 1;
+    request_next();
+    wanted_state = wanted;
+    failed_skips = skips;
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -329,8 +344,11 @@ void Player::load_requested_track() {
     std::lock_guard lock(mut);
     // A failure caused by a cancellation is expected: a newer request is pending.
     if(!error.empty() && !stream.cancelled()) {
-        last_error = std::move(error);
-        wanted_state = State::Stopped;
+        // Once the decoder is ready, the audio device or the memory is at fault: other tracks would fail too.
+        if(decoder_ready || !skip_failed_track()) {
+            last_error = std::move(error);
+            wanted_state = State::Stopped;
+        }
     }
     on_change(); // The length or the error
 }
@@ -566,9 +584,12 @@ void Player::handle_end_of_stream() {
     if(load_requested || seek_requested || wanted_state != State::Playing) return;
 
     if(stream.failed()) {
-        last_error = "The connection was lost";
-        request_stop();
+        if(!skip_failed_track()) {
+            last_error = "The connection was lost";
+            request_stop();
+        }
     } else if(repeat_mode == RepeatMode::Track) {
+        failed_skips = 0;
         seek_requested = 0.0f; // The stream keeps its data, so the track is not downloaded again
     } else {
         request_next();
