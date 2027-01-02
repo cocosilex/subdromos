@@ -6,10 +6,28 @@
 
 <h1>subdromos</h1>
 
-### A fast, keyboard-driven Navidrome / OpenSubsonic client
-
 [![CI](https://github.com/cocosilex/subdromos/actions/workflows/ci.yml/badge.svg)](https://github.com/cocosilex/subdromos/actions/workflows/ci.yml)
 
+### A fast, keyboard-driven Navidrome / OpenSubsonic client
+
+</div>
+
+<div align="center">
+    <table>
+      <tr>
+        <td colspan="2">
+          <img width="1650" height="964" alt="Albums page" src="https://subdromos.cocosilex.org/images/screenshots/main.avif" />
+        </td>
+      </tr>
+      <tr>
+        <td width="50%">
+          <img width="1650" height="964" alt="Custom playlist with lyrics open" src="https://subdromos.cocosilex.org/images/screenshots/lyrics.avif" />
+        </td>
+        <td width="50%">
+          <img width="1650" height="964" alt="Appearance tab in settings" src="https://subdromos.cocosilex.org/images/screenshots/themes.avif" />
+        </td>
+      </tr>
+    </table>
 </div>
 
 ## Project status
