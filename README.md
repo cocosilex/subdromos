@@ -6,7 +6,9 @@
 
 <h1>subdromos</h1>
 
-### Lightweight OpenSubsonic / Navidrome client
+### Lightweight Navidrome / OpenSubsonic client
+
+[![CI](https://github.com/cocosilex/subdromos/actions/workflows/ci.yml/badge.svg)](https://github.com/cocosilex/subdromos/actions/workflows/ci.yml)
 
 </div>
 
@@ -14,8 +16,8 @@
 subdromos is in early development. 
 Expect bugs and missing features.
 
-It should work on most Linux distributions.
-Windows/macOS remain untested and will probably break.
+subdromos should work on most linux distributions.
+macOS/Windows are untested and will break.
 
 ## Building from source
 Dependencies listed below are required to build the project with CMake 3.25.1 or later and a C++20 compiler installed.
