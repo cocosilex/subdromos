@@ -6,7 +6,7 @@
 
 <h1>subdromos</h1>
 
-### Lightweight Navidrome / OpenSubsonic client
+### A fast, keyboard-driven Navidrome / OpenSubsonic client
 
 [![CI](https://github.com/cocosilex/subdromos/actions/workflows/ci.yml/badge.svg)](https://github.com/cocosilex/subdromos/actions/workflows/ci.yml)
 
@@ -36,9 +36,9 @@ subdromos depends on a few libraries, which made this project possible.
 - GUI: SDL3, Dear ImGui, OpenGL
 - Sound: miniaudio
 - Fonts: Plus Jakarta Sans, Lucide Icons
-- OpenSSL, Curl, nlohmann/json, Fontconfig, stb_image
+- OpenSSL, curl, nlohmann/json, Fontconfig, stb_image
 
-Note that CMake downloads on its own Dear ImGui, nlohmann/json, miniaudio, stb_image and, for the tests, doctest. The fonts are already in the repo too.
+In order to build it locally you need SDL3, OpenGL, OpenSSL, curl and fontconfig installed on your system.
 
 ## License
 This project is licensed under [GPL-3.0](LICENSE).

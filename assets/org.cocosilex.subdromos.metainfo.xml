@@ -1,36 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 cocosilex -->
 <component type="desktop-application">
   <id>org.cocosilex.subdromos</id>
-  
-  <name>subdromos</name>
-  <summary>Lightweight Navidrome / OpenSubsonic client</summary>
   
   <metadata_license>CC-BY-4.0</metadata_license>
   <project_license>GPL-3.0</project_license>
   
+  <name>subdromos</name>
+  <summary>Fast, keyboard-driven Navidrome / OpenSubsonic client</summary>
+  
+  <developer id="org.cocosilex">
+    <name>cocosilex</name>
+  </developer>
+
   <description>
     <p>
-      very good desc.
+      *subdromos* is a native application made to interact with Navidrome / Opensubsonic servers.
     </p>
   </description>
   
   <launchable type="desktop-id">org.cocosilex.subdromos.desktop</launchable>
+
+  <categories>
+    <category>Music</category>
+  </categories>
+
   <screenshots>
     <screenshot type="default">
-      <image>https://screenshot</image>
+      <image>https://subdromos.cocosilex.org/images/screenshots/main.avif</image>
     </screenshot>
     <screenshot>
-      <image>https://addscreenshot1</image>
+      <image>https://subdromos.cocosilex.org/images/screenshots/lyrics.avif</image>
     </screenshot>
     <screenshot>
-      <image>https://addscreenshot2</image>
+      <image>https://subdromos.cocosilex.org/images/screenshots/queue.avif</image>
+    </screenshot>
+    <screenshot>
+      <image>https://subdromos.cocosilex.org/images/screenshots/themes.avif</image>
     </screenshot>
   </screenshots>
 
-  <developer id="org.cocosilex">
-    <name>cocosilex</name>
-  </developer>
+  <content_rating type="oars-1.1" />
+
   <url type="homepage">https://subdromos.cocosilex.org</url>
   <url type="contribute">https://github.com/cocosilex/subdromos</url>
+  <url type="vcs-browse">https://github.com/cocosilex/subdromos</url>
   <url type="bugtracker">https://github.com/cocosilex/subdromos/issues</url>
+
 </component>
